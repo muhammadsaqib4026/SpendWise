@@ -21,9 +21,26 @@ Any query that relies on PostgreSQL-specific behaviour must be manually
 verified against a real PostgreSQL database before going to production.
 """
 import pytest
+from sqlalchemy import event
+from sqlalchemy.engine import Engine
 
 from app import create_app
 from app.extensions import db as _db
+
+
+@event.listens_for(Engine, "connect")
+def set_sqlite_pragma(dbapi_connection, connection_record):
+    """
+    Ensure SQLite enforces foreign-key constraints during test execution.
+
+    SQLite has foreign-key constraints disabled by default for backwards
+    compatibility. Enabling PRAGMA foreign_keys=ON ensures ON DELETE RESTRICT
+    and CASCADE behaviors are tested accurately.
+    """
+    if dbapi_connection.__class__.__module__.startswith("sqlite3"):
+        cursor = dbapi_connection.cursor()
+        cursor.execute("PRAGMA foreign_keys=ON")
+        cursor.close()
 
 
 @pytest.fixture()

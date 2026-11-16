@@ -13,10 +13,14 @@ def create_app(config_name: str = "development") -> Flask:
     level) means tests can spin up multiple isolated instances, each
     with their own configuration, without state leaking between them.
     """
-    app = Flask(__name__)
-    app.config.from_object(config_by_name[config_name])
+    flask_app = Flask(__name__)
+    flask_app.config.from_object(config_by_name[config_name])
 
-    init_extensions(app)
-    register_blueprints(app)
+    init_extensions(flask_app)
 
-    return app
+    # Register models so SQLAlchemy metadata is aware of all tables
+    from . import models  # noqa: F401
+
+    register_blueprints(flask_app)
+
+    return flask_app
