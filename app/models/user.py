@@ -1,14 +1,16 @@
+from flask_login import UserMixin
 from sqlalchemy.sql import func
+from werkzeug.security import check_password_hash, generate_password_hash
 
 from app.extensions import db
 
 
-class User(db.Model):
+class User(UserMixin, db.Model):
     """
     User model representing an account holder in SpendWise.
 
-    Enforces unique email identification and provides relationships to
-    user-owned financial records.
+    Enforces unique email identification, integrates with Flask-Login via UserMixin,
+    and encapsulates password hashing/verification using Werkzeug utilities.
     """
     __tablename__ = "users"
 
@@ -46,6 +48,18 @@ class User(db.Model):
         cascade="all, delete-orphan",
         passive_deletes=True,
     )
+
+    def set_password(self, password: str) -> None:
+        """Hash and set the user's password using Werkzeug security utilities."""
+        if not password:
+            raise ValueError("Password must not be empty.")
+        self.password_hash = generate_password_hash(password)
+
+    def check_password(self, password: str) -> bool:
+        """Verify the given plaintext password against the stored password hash."""
+        if not self.password_hash or not password:
+            return False
+        return check_password_hash(self.password_hash, password)
 
     def __repr__(self) -> str:
         return f"<User id={self.id} username='{self.username}'>"

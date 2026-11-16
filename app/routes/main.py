@@ -1,10 +1,29 @@
-from flask import Blueprint, jsonify
+from flask import Blueprint, jsonify, render_template
+from flask_login import current_user, login_required
 from sqlalchemy import text
 from sqlalchemy.exc import OperationalError, SQLAlchemyError
 
 from app.extensions import db
 
 main_bp = Blueprint("main", __name__)
+
+
+@main_bp.route("/")
+def index():
+    """Application home page."""
+    return render_template("dashboard/index.html")
+
+
+@main_bp.route("/dashboard")
+@login_required
+def dashboard():
+    """
+    Minimal protected route for authenticated users.
+
+    Demonstrates and verifies route protection via Flask-Login's @login_required.
+    Unauthenticated users are redirected to /auth/login?next=/dashboard.
+    """
+    return render_template("dashboard/index.html")
 
 
 @main_bp.route("/health")

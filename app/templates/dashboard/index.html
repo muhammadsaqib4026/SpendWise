@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard — SpendWise{% endblock %}
+
+{% block content %}
+<div class="dashboard-container">
+    {% if current_user.is_authenticated %}
+        <h1>Dashboard</h1>
+        <p>Welcome back, <strong>{{ current_user.username }}</strong>!</p>
+        <p class="text-muted">You are securely authenticated. (Financial tracking and budgets will arrive in Milestones 2 & 3).</p>
+    {% else %}
+        <h1>Welcome to SpendWise</h1>
+        <p>Personal finance management made simple, secure, and intuitive.</p>
+        <div class="hero-actions">
+            <a href="{{ url_for('auth.login') }}" class="btn btn--primary">Log In</a>
+            <a href="{{ url_for('auth.register') }}" class="btn btn--secondary">Get Started</a>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

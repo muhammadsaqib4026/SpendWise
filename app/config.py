@@ -18,6 +18,16 @@ class Config:
     SQLALCHEMY_TRACK_MODIFICATIONS: bool = False
     TESTING: bool = False
 
+    # Session & Cookie Security
+    SESSION_COOKIE_HTTPONLY: bool = True
+    SESSION_COOKIE_SAMESITE: str = "Lax"
+    # SESSION_COOKIE_SECURE must be False for local HTTP development and True for production HTTPS
+    SESSION_COOKIE_SECURE: bool = os.environ.get("SESSION_COOKIE_SECURE", "false").lower() in ("true", "1")
+
+    # CSRF Protection
+    WTF_CSRF_ENABLED: bool = True
+    WTF_CSRF_TIME_LIMIT: int = 3600  # 1 hour expiration
+
 
 class DevelopmentConfig(Config):
     """
@@ -51,6 +61,8 @@ class TestingConfig(Config):
     TESTING: bool = True
     DEBUG: bool = True
     SQLALCHEMY_DATABASE_URI: str = "sqlite://"
+    SESSION_COOKIE_SECURE: bool = False
+    WTF_CSRF_ENABLED: bool = True
 
 
 config_by_name: dict[str, type[Config]] = {
