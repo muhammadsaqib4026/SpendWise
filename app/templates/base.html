@@ -13,6 +13,7 @@
             <div class="nav-links">
                 {% if current_user.is_authenticated %}
                     <a href="{{ url_for('main.dashboard') }}">Dashboard</a>
+                    <a href="{{ url_for('transactions.list_transactions') }}">Transactions</a>
                     <span class="user-greeting">Hello, {{ current_user.username }}</span>
                     <form action="{{ url_for('auth.logout') }}" method="POST" style="display: inline;">
                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -39,5 +40,6 @@
     </main>
 
     <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    {% block scripts %}{% endblock %}
 </body>
 </html>

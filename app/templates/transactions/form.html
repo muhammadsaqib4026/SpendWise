@@ -1,0 +1,167 @@
+{% extends "base.html" %}
+
+{% block title %}
+    {% if transaction %}Edit Transaction — SpendWise{% else %}New Transaction — SpendWise{% endif %}
+{% endblock %}
+
+{% block content %}
+<div class="transaction-form-container">
+    <div class="card form-card">
+        <div class="form-header">
+            <h2>{% if transaction %}Edit Transaction{% else %}New Transaction{% endif %}</h2>
+            <p class="text-muted">
+                {% if transaction %}
+                    Update the details of this transaction.
+                {% else %}
+                    Enter the details below to record a new transaction.
+                {% endif %}
+            </p>
+        </div>
+
+        {% set current_val_type = form_data.get('type') if form_data else (transaction.type if transaction else 'EXPENSE') %}
+        {% set current_val_amount = form_data.get('amount') if form_data else (('%.2f'|format(transaction.amount)) if transaction else '') %}
+        {% set current_val_cat = form_data.get('category_id') if form_data else (transaction.category_id|string if transaction else '') %}
+        {% set current_val_date = form_data.get('transaction_date') if form_data else (transaction.transaction_date.strftime('%Y-%m-%d') if transaction else (default_date or '')) %}
+        {% set current_val_desc = form_data.get('description') if form_data else (transaction.description if transaction else '') %}
+
+        <form method="POST" action="{% if transaction %}{{ url_for('transactions.edit_transaction', id=transaction.id) }}{% else %}{{ url_for('transactions.new_transaction') }}{% endif %}" class="transaction-form" novalidate>
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+            {# Transaction Type #}
+            <div class="form-group">
+                <label for="transaction-type">Transaction Type <span class="required">*</span></label>
+                <select name="type" id="transaction-type" required>
+                    <option value="EXPENSE" {% if current_val_type == 'EXPENSE' %}selected{% endif %}>Expense</option>
+                    <option value="INCOME" {% if current_val_type == 'INCOME' %}selected{% endif %}>Income</option>
+                </select>
+                <small>Choose whether this entry represents money received or spent.</small>
+            </div>
+
+            {# Amount #}
+            <div class="form-group">
+                <label for="amount">Amount ($) <span class="required">*</span></label>
+                <input type="number"
+                       id="amount"
+                       name="amount"
+                       step="0.01"
+                       min="0.01"
+                       value="{{ current_val_amount }}"
+                       placeholder="0.00"
+                       required>
+                <small>Enter a positive amount with up to 2 decimal places (e.g. 45.50).</small>
+            </div>
+
+            {# Category #}
+            <div class="form-group">
+                <label for="category_id">Category <span class="required">*</span></label>
+                <select name="category_id" id="category_id" required>
+                    <option value="">-- Select a Category --</option>
+                    {% for cat in categories %}
+                        <option value="{{ cat.id }}"
+                                data-type="{{ cat.type }}"
+                                {% if current_val_cat and current_val_cat|string == cat.id|string %}selected{% endif %}>
+                            {{ cat.name }} ({{ cat.type }})
+                        </option>
+                    {% endfor %}
+                </select>
+                <small id="category-help">Categories are dynamically filtered by transaction type.</small>
+            </div>
+
+            {# Date #}
+            <div class="form-group">
+                <label for="transaction_date">Date <span class="required">*</span></label>
+                <input type="date"
+                       id="transaction_date"
+                       name="transaction_date"
+                       value="{{ current_val_date }}"
+                       required>
+                <small>The date the transaction took place (YYYY-MM-DD).</small>
+            </div>
+
+            {# Description #}
+            <div class="form-group">
+                <label for="description">Description</label>
+                <input type="text"
+                       id="description"
+                       name="description"
+                       value="{{ current_val_desc or '' }}"
+                       maxlength="255"
+                       placeholder="Optional notes or merchant name">
+                <small>Optional brief description (maximum 255 characters).</small>
+            </div>
+
+            {# Submit & Cancel Buttons #}
+            <div class="form-actions">
+                <button type="submit" class="btn btn--primary" id="btn-submit">
+                    {% if transaction %}Update Transaction{% else %}Create Transaction{% endif %}
+                </button>
+                <a href="{{ url_for('transactions.list_transactions') }}" class="btn btn--secondary">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+/**
+ * Supplementary Client-Side Category Filtering
+ *
+ * Filters Category options based on the chosen Transaction Type (INCOME / EXPENSE).
+ * If the previously selected category does not match the newly selected type,
+ * the selection is safely reset to the default prompt option.
+ *
+ * NOTE: Backend validation remains authoritative and guarantees data integrity.
+ */
+document.addEventListener('DOMContentLoaded', function () {
+    const typeSelect = document.getElementById('transaction-type');
+    const categorySelect = document.getElementById('category_id');
+
+    if (!typeSelect || !categorySelect) {
+        return;
+    }
+
+    function filterCategories() {
+        const selectedType = typeSelect.value;
+        const options = categorySelect.querySelectorAll('option');
+        let currentSelectionMatches = false;
+
+        options.forEach(function (option) {
+            const catType = option.getAttribute('data-type');
+            if (!catType) {
+                // Keep the default placeholder option visible
+                option.hidden = false;
+                option.disabled = false;
+                return;
+            }
+
+            if (catType === selectedType) {
+                option.hidden = false;
+                option.disabled = false;
+                if (option.selected) {
+                    currentSelectionMatches = true;
+                }
+            } else {
+                option.hidden = true;
+                option.disabled = true;
+                if (option.selected) {
+                    option.selected = false;
+                }
+            }
+        });
+
+        // If the selected option is not compatible with the newly selected type, reset to placeholder
+        if (!currentSelectionMatches && categorySelect.value !== '') {
+            const activeOption = categorySelect.querySelector('option[value="' + categorySelect.value + '"]');
+            if (activeOption && activeOption.getAttribute('data-type') !== selectedType) {
+                categorySelect.value = '';
+            }
+        }
+    }
+
+    typeSelect.addEventListener('change', filterCategories);
+    // Execute immediately on load to sync with initial type selection
+    filterCategories();
+});
+</script>
+{% endblock %}

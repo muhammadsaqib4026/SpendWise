@@ -1,0 +1,191 @@
+{% extends "base.html" %}
+
+{% block title %}Transactions — SpendWise{% endblock %}
+
+{% block content %}
+<div class="transactions-container">
+    <div class="page-header">
+        <div>
+            <h1>Transactions</h1>
+            <p class="text-muted">Track and manage your income and expenses.</p>
+        </div>
+        <div class="page-header__actions">
+            <a href="{{ url_for('transactions.new_transaction') }}" class="btn btn--primary">+ Add Transaction</a>
+        </div>
+    </div>
+
+    {# Filter Card #}
+    <div class="card filter-card">
+        <form method="GET" action="{{ url_for('transactions.list_transactions') }}" class="filter-form">
+            <div class="filter-grid">
+                <div class="form-group">
+                    <label for="filter-type">Type</label>
+                    <select name="type" id="filter-type">
+                        <option value="">All Types</option>
+                        <option value="INCOME" {% if current_type == 'INCOME' %}selected{% endif %}>Income</option>
+                        <option value="EXPENSE" {% if current_type == 'EXPENSE' %}selected{% endif %}>Expense</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="filter-category">Category</label>
+                    <select name="category_id" id="filter-category">
+                        <option value="">All Categories</option>
+                        {% for cat in categories %}
+                            <option value="{{ cat.id }}" {% if current_category_id and current_category_id|string == cat.id|string %}selected{% endif %}>
+                                {{ cat.name }} ({{ cat.type }})
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="filter-start-date">From</label>
+                    <input type="date" name="start_date" id="filter-start-date" value="{{ start_date or '' }}">
+                </div>
+
+                <div class="form-group">
+                    <label for="filter-end-date">To</label>
+                    <input type="date" name="end_date" id="filter-end-date" value="{{ end_date or '' }}">
+                </div>
+            </div>
+
+            <div class="filter-actions">
+                <button type="submit" class="btn btn--primary">Apply Filters</button>
+                <a href="{{ url_for('transactions.list_transactions') }}" class="btn btn--secondary">Clear</a>
+            </div>
+        </form>
+    </div>
+
+    {# Transaction Ledger Table or Empty State #}
+    {% if pagination.items %}
+        <div class="card table-card">
+            <div class="table-responsive">
+                <table class="data-table" aria-label="Transactions Ledger">
+                    <thead>
+                        <tr>
+                            <th scope="col">Date</th>
+                            <th scope="col">Type</th>
+                            <th scope="col">Category</th>
+                            <th scope="col">Description</th>
+                            <th scope="col" class="text-right">Amount</th>
+                            <th scope="col" class="text-right">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for tx in pagination.items %}
+                            <tr>
+                                <td class="whitespace-nowrap">{{ tx.transaction_date.strftime('%Y-%m-%d') }}</td>
+                                <td>
+                                    <span class="badge badge--{{ tx.type|lower }}">{{ tx.type }}</span>
+                                </td>
+                                <td>{{ tx.category.name if tx.category else '—' }}</td>
+                                <td class="tx-description">{{ tx.description or '—' }}</td>
+                                <td class="text-right whitespace-nowrap">
+                                    {% if tx.type == 'INCOME' %}
+                                        <span class="amount amount--income">+${{ "%.2f"|format(tx.amount) }}</span>
+                                    {% else %}
+                                        <span class="amount amount--expense">-${{ "%.2f"|format(tx.amount) }}</span>
+                                    {% endif %}
+                                </td>
+                                <td class="text-right whitespace-nowrap">
+                                    <div class="actions-cell">
+                                        <a href="{{ url_for('transactions.edit_transaction', id=tx.id) }}" class="btn btn--sm btn--secondary">Edit</a>
+                                        <form action="{{ url_for('transactions.delete_transaction_route', id=tx.id) }}"
+                                              method="POST"
+                                              class="inline-form"
+                                              onsubmit="return confirm('Are you sure you want to delete this transaction?');">
+                                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                            <button type="submit" class="btn btn--sm btn--danger">Delete</button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="table-footer">
+                <div class="pagination-summary">
+                    <p class="text-muted">
+                        Showing {{ pagination.items|length }} of {{ pagination.total }} transaction{% if pagination.total != 1 %}s{% endif %}{% if pagination.pages > 1 %} &bull; Page {{ pagination.page }} of {{ pagination.pages }}{% endif %}
+                    </p>
+                </div>
+
+                {% if pagination.pages > 1 %}
+                    <nav class="pagination-nav" aria-label="Transaction pages">
+                        <ul class="pagination">
+                            {# Previous Page Link #}
+                            {% if pagination.has_prev %}
+                                <li>
+                                    <a class="page-link"
+                                       href="{{ url_for('transactions.list_transactions', page=pagination.prev_num, type=current_type, category_id=current_category_id, start_date=start_date, end_date=end_date) }}"
+                                       aria-label="Previous page">&laquo; Prev</a>
+                                </li>
+                            {% else %}
+                                <li>
+                                    <span class="page-link page-link--disabled" aria-disabled="true">&laquo; Prev</span>
+                                </li>
+                            {% endif %}
+
+                            {# Numeric Pages with Gap Handling #}
+                            {% for p in pagination.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+                                {% if p %}
+                                    {% if p == pagination.page %}
+                                        <li>
+                                            <span class="page-link page-link--active" aria-current="page">{{ p }}</span>
+                                        </li>
+                                    {% else %}
+                                        <li>
+                                            <a class="page-link"
+                                               href="{{ url_for('transactions.list_transactions', page=p, type=current_type, category_id=current_category_id, start_date=start_date, end_date=end_date) }}">
+                                                {{ p }}
+                                            </a>
+                                        </li>
+                                    {% endif %}
+                                {% else %}
+                                    <li>
+                                        <span class="page-link page-link--ellipsis" aria-hidden="true">&hellip;</span>
+                                    </li>
+                                {% endif %}
+                            {% endfor %}
+
+                            {# Next Page Link #}
+                            {% if pagination.has_next %}
+                                <li>
+                                    <a class="page-link"
+                                       href="{{ url_for('transactions.list_transactions', page=pagination.next_num, type=current_type, category_id=current_category_id, start_date=start_date, end_date=end_date) }}"
+                                       aria-label="Next page">Next &raquo;</a>
+                                </li>
+                            {% else %}
+                                <li>
+                                    <span class="page-link page-link--disabled" aria-disabled="true">Next &raquo;</span>
+                                </li>
+                            {% endif %}
+                        </ul>
+                    </nav>
+                {% endif %}
+            </div>
+        </div>
+    {% else %}
+        <div class="card empty-state">
+            <div class="empty-state__icon">&#128176;</div>
+            <h3 class="empty-state__title">No transactions found</h3>
+            <p class="empty-state__text">
+                {% if current_type or current_category_id or start_date or end_date %}
+                    No transactions match your current filters. Try resetting the filters or modifying your search criteria.
+                {% else %}
+                    You haven't recorded any transactions yet. Get started by recording your first income or expense!
+                {% endif %}
+            </p>
+            <div class="empty-state__actions">
+                {% if current_type or current_category_id or start_date or end_date %}
+                    <a href="{{ url_for('transactions.list_transactions') }}" class="btn btn--secondary">Clear Filters</a>
+                {% endif %}
+                <a href="{{ url_for('transactions.new_transaction') }}" class="btn btn--primary">+ Add Transaction</a>
+            </div>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}
