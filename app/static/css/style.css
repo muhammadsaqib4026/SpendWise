@@ -455,3 +455,253 @@ main {
 .form-actions .btn {
     flex: 1;
 }
+
+/* Dashboard Layout & Header */
+.dashboard-wrapper {
+    width: 100%;
+}
+.dashboard-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1.5rem;
+    flex-wrap: wrap;
+    gap: 1rem;
+}
+.dashboard-header h1 {
+    margin: 0 0 0.25rem 0;
+    font-size: 1.75rem;
+    font-weight: 700;
+}
+.dashboard-header p {
+    margin: 0;
+}
+.dashboard-header__actions .btn {
+    width: auto;
+}
+
+/* Period Navigator */
+.period-nav-card {
+    padding: 1rem 1.25rem;
+    margin-bottom: 1.5rem;
+}
+.period-navigator {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    flex-wrap: wrap;
+}
+.period-nav-btn {
+    width: auto;
+    white-space: nowrap;
+}
+.period-current {
+    text-align: center;
+}
+.period-title {
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: 700;
+}
+.period-reset-link {
+    display: block;
+    font-size: 0.8rem;
+    color: var(--primary-color);
+    text-decoration: none;
+    margin-top: 0.2rem;
+}
+.period-reset-link:hover {
+    text-decoration: underline;
+}
+.badge--current {
+    background-color: #e0f2fe;
+    color: #0369a1;
+    font-size: 0.7rem;
+    margin-top: 0.25rem;
+}
+
+/* Metric Cards Grid */
+.metrics-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+}
+.metric-card {
+    padding: 1.25rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+}
+.metric-card__title {
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-bottom: 0.5rem;
+}
+.metric-card__value {
+    font-size: 1.65rem;
+    font-weight: 700;
+    margin-bottom: 0.35rem;
+    line-height: 1.2;
+}
+.metric-card__subtitle {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+}
+
+/* Period Empty Alert */
+.period-empty-alert {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+}
+.period-empty-alert .btn {
+    width: auto;
+}
+
+/* Dashboard Sections Grid */
+.dashboard-sections-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.5rem;
+    margin-bottom: 2rem;
+}
+@media (max-width: 900px) {
+    .dashboard-sections-grid {
+        grid-template-columns: 1fr;
+    }
+}
+.section-card {
+    padding: 1.25rem;
+}
+.section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1rem;
+}
+.section-header h2 {
+    margin: 0;
+    font-size: 1.15rem;
+    font-weight: 700;
+}
+.section-empty-notice {
+    padding: 2rem 1rem;
+    text-align: center;
+}
+.section-footer {
+    padding-top: 1rem;
+    text-align: right;
+}
+
+/* Progress Bar in Category Breakdown */
+.progress-cell {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.6rem;
+    min-width: 130px;
+}
+.progress-bar-bg {
+    flex: 1;
+    height: 6px;
+    background-color: #e2e8f0;
+    border-radius: 9999px;
+    overflow: hidden;
+}
+.progress-bar-fill {
+    height: 100%;
+    background-color: var(--danger-color);
+    border-radius: 9999px;
+    transition: width 0.3s ease;
+}
+.percentage-label {
+    font-size: 0.85rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    min-width: 42px;
+}
+.font-medium {
+    font-weight: 600;
+}
+.btn--lg {
+    padding: 0.75rem 1.75rem;
+    font-size: 1.05rem;
+}
+.btn--disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+    pointer-events: none;
+}
+
+/* Dashboard Charts Grid */
+.dashboard-charts-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.5rem;
+    margin-bottom: 2rem;
+}
+@media (max-width: 900px) {
+    .dashboard-charts-grid {
+        grid-template-columns: 1fr;
+    }
+}
+.chart-card {
+    padding: 1.25rem;
+    display: flex;
+    flex-direction: column;
+}
+.chart-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 1rem;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+.chart-header h2 {
+    margin: 0;
+    font-size: 1.15rem;
+    font-weight: 700;
+}
+.chart-subtitle {
+    font-size: 0.8rem;
+}
+.chart-wrapper {
+    position: relative;
+    height: 280px;
+    width: 100%;
+}
+.chart-empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    background-color: var(--bg-alt, #f8fafc);
+    border-radius: var(--border-radius, 8px);
+    border: 1px dashed var(--border-color, #e2e8f0);
+    padding: 1.5rem;
+}
+.chart-empty-state__icon {
+    font-size: 2.25rem;
+    margin-bottom: 0.5rem;
+    opacity: 0.7;
+}
+.chart-empty-state__title {
+    font-size: 1rem;
+    font-weight: 600;
+    margin: 0 0 0.25rem 0;
+    color: var(--text-color, #1e293b);
+}
+.chart-empty-state .text-muted {
+    font-size: 0.85rem;
+    margin: 0;
+}

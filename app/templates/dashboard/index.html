@@ -3,18 +3,282 @@
 {% block title %}Dashboard — SpendWise{% endblock %}
 
 {% block content %}
-<div class="dashboard-container">
-    {% if current_user.is_authenticated %}
-        <h1>Dashboard</h1>
-        <p>Welcome back, <strong>{{ current_user.username }}</strong>!</p>
-        <p class="text-muted">You are securely authenticated. (Financial tracking and budgets will arrive in Milestones 2 & 3).</p>
-    {% else %}
+{% if current_user.is_authenticated %}
+    <div class="dashboard-wrapper">
+        {# Page Header #}
+        <div class="dashboard-header">
+            <div>
+                <h1>Dashboard</h1>
+                <p class="text-muted">Welcome back, <strong>{{ current_user.username }}</strong>. Here is your financial overview.</p>
+            </div>
+            <div class="dashboard-header__actions">
+                <a href="{{ url_for('transactions.new_transaction') }}" class="btn btn--primary">+ Add Transaction</a>
+            </div>
+        </div>
+
+        {# First-Time User Empty State (No transactions across all time) #}
+        {% if not has_any_transactions %}
+            <div class="card empty-state dashboard-empty-state">
+                <div class="empty-state__icon">&#128179;</div>
+                <h2 class="empty-state__title">Welcome to SpendWise!</h2>
+                <p class="empty-state__text">
+                    Your financial dashboard will automatically visualize your income, expenses,
+                    monthly net savings, and category breakdowns as soon as you record your transactions.
+                </p>
+                <div class="empty-state__actions">
+                    <a href="{{ url_for('transactions.new_transaction') }}" class="btn btn--primary btn--lg">
+                        + Add Your First Transaction
+                    </a>
+                </div>
+            </div>
+        {% else %}
+            {# Monthly Period Navigator #}
+            <div class="card period-nav-card">
+                <div class="period-navigator">
+                    <a href="{{ url_for('main.dashboard', month=period.prev_month_str) }}"
+                       class="btn btn--sm btn--secondary period-nav-btn"
+                       aria-label="Previous month: {{ period.prev_month_str }}">&laquo; Prev Month</a>
+
+                    <div class="period-current">
+                        <h2 class="period-title">{{ period.display_name }}</h2>
+                        {% if period.is_current_month %}
+                            <span class="badge badge--current">Current Month</span>
+                        {% else %}
+                            <a href="{{ url_for('main.dashboard') }}" class="period-reset-link">Jump to Current Month</a>
+                        {% endif %}
+                    </div>
+
+                    {% if period.can_navigate_next %}
+                        <a href="{{ url_for('main.dashboard', month=period.next_month_str) }}"
+                           class="btn btn--sm btn--secondary period-nav-btn"
+                           aria-label="Next month: {{ period.next_month_str }}">Next Month &raquo;</a>
+                    {% else %}
+                        <span class="btn btn--sm btn--secondary btn--disabled period-nav-btn"
+                              aria-disabled="true"
+                              title="Future months cannot be selected">Next Month &raquo;</span>
+                    {% endif %}
+                </div>
+            </div>
+
+            {# Summary Metric Cards #}
+            <div class="metrics-grid">
+                {# Card 1: All-Time Net Balance #}
+                <div class="card metric-card">
+                    <div class="metric-card__title">All-Time Net Balance</div>
+                    <div class="metric-card__value">
+                        {% if all_time.net_balance >= 0 %}
+                            <span class="amount amount--income">${{ "%.2f"|format(all_time.net_balance) }}</span>
+                        {% else %}
+                            <span class="amount amount--expense">-${{ "%.2f"|format(all_time.net_balance|abs) }}</span>
+                        {% endif %}
+                    </div>
+                    <div class="metric-card__subtitle">Cumulative across all time</div>
+                </div>
+
+                {# Card 2: Monthly Income #}
+                <div class="card metric-card">
+                    <div class="metric-card__title">Income ({{ period.display_name }})</div>
+                    <div class="metric-card__value">
+                        <span class="amount amount--income">+${{ "%.2f"|format(period_summary.income) }}</span>
+                    </div>
+                    <div class="metric-card__subtitle">Cash inflow this period</div>
+                </div>
+
+                {# Card 3: Monthly Expenses #}
+                <div class="card metric-card">
+                    <div class="metric-card__title">Expenses ({{ period.display_name }})</div>
+                    <div class="metric-card__value">
+                        <span class="amount amount--expense">-${{ "%.2f"|format(period_summary.expense) }}</span>
+                    </div>
+                    <div class="metric-card__subtitle">Cash outflow this period</div>
+                </div>
+
+                {# Card 4: Monthly Net Savings #}
+                <div class="card metric-card">
+                    <div class="metric-card__title">Net Savings ({{ period.display_name }})</div>
+                    <div class="metric-card__value">
+                        {% if period_summary.net_savings >= 0 %}
+                            <span class="amount amount--income">+${{ "%.2f"|format(period_summary.net_savings) }}</span>
+                        {% else %}
+                            <span class="amount amount--expense">-${{ "%.2f"|format(period_summary.net_savings|abs) }}</span>
+                        {% endif %}
+                    </div>
+                    <div class="metric-card__subtitle">Cash flow surplus / deficit</div>
+                </div>
+
+                {# Card 5: Savings Rate #}
+                <div class="card metric-card">
+                    <div class="metric-card__title">Savings Rate</div>
+                    <div class="metric-card__value">
+                        {% if period_summary.savings_rate >= 0 %}
+                            <span class="amount amount--income">{{ "%.1f"|format(period_summary.savings_rate) }}%</span>
+                        {% else %}
+                            <span class="amount amount--expense">{{ "%.1f"|format(period_summary.savings_rate) }}%</span>
+                        {% endif %}
+                    </div>
+                    <div class="metric-card__subtitle">{{ "%.1f"|format(period_summary.savings_rate) }}% of monthly income saved</div>
+                </div>
+            </div>
+
+            {# Notice when the selected month has zero activity #}
+            {% if not has_period_transactions %}
+                <div class="alert alert--info period-empty-alert">
+                    <span><strong>No transactions recorded in {{ period.display_name }}.</strong> Monthly metrics reflect zero activity, while your All-Time Net Balance reflects your full cumulative history.</span>
+                    <a href="{{ url_for('transactions.new_transaction') }}" class="btn btn--sm btn--primary">+ Add Transaction</a>
+                </div>
+            {% endif %}
+
+            {# Interactive Charts Section #}
+            <div class="dashboard-charts-grid">
+                {# Chart 1: Income vs Expense Trend (Last 6 Months) #}
+                <div class="card chart-card">
+                    <div class="chart-header">
+                        <h2>Income vs Expense Trend</h2>
+                        <span class="text-muted chart-subtitle">6-Month Cash Flow</span>
+                    </div>
+                    <div class="chart-wrapper">
+                        <canvas id="trendChart" aria-label="Income versus Expense 6-Month Trend Chart" role="img"></canvas>
+                    </div>
+                </div>
+
+                {# Chart 2: Category Expense Breakdown (Selected Month) #}
+                <div class="card chart-card">
+                    <div class="chart-header">
+                        <h2>Expense by Category ({{ period.display_name }})</h2>
+                        <span class="text-muted chart-subtitle">Monthly Distribution</span>
+                    </div>
+                    {% if chart_payload and chart_payload.has_expenses %}
+                        <div class="chart-wrapper">
+                            <canvas id="categoryChart" aria-label="Category Expense Distribution Doughnut Chart" role="img"></canvas>
+                        </div>
+                    {% else %}
+                        <div class="chart-wrapper chart-empty-state">
+                            <div class="chart-empty-state__icon">&#128202;</div>
+                            <p class="chart-empty-state__title">No expenses recorded</p>
+                            <p class="text-muted">No expense distribution available for {{ period.display_name }}.</p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            {# Two-Column Section: Category Breakdown Table and Recent Transactions #}
+            <div class="dashboard-sections-grid">
+                {# Left Column: Category Spending Breakdown Table #}
+                <div class="card section-card">
+                    <div class="section-header">
+                        <h2>Category Spending Details</h2>
+                    </div>
+
+                    {% if category_breakdown %}
+                        <div class="table-responsive">
+                            <table class="data-table" aria-label="Category Expenses Table">
+                                <thead>
+                                    <tr>
+                                        <th scope="col">Category</th>
+                                        <th scope="col" class="text-right">Transactions</th>
+                                        <th scope="col" class="text-right">Amount</th>
+                                        <th scope="col" class="text-right">% of Total</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for cat in category_breakdown %}
+                                        <tr>
+                                            <td class="font-medium">{{ cat.category_name }}</td>
+                                            <td class="text-right text-muted">{{ cat.transaction_count }}</td>
+                                            <td class="text-right whitespace-nowrap">
+                                                <span class="amount amount--expense">-${{ "%.2f"|format(cat.total_amount) }}</span>
+                                            </td>
+                                            <td class="text-right whitespace-nowrap">
+                                                <div class="progress-cell">
+                                                    <div class="progress-bar-bg" aria-hidden="true">
+                                                        <div class="progress-bar-fill" style="width: {{ cat.percentage }}%;"></div>
+                                                    </div>
+                                                    <span class="percentage-label">{{ "%.1f"|format(cat.percentage) }}%</span>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% else %}
+                        <div class="section-empty-notice text-muted">
+                            <p>No expense transactions recorded for {{ period.display_name }}.</p>
+                        </div>
+                    {% endif %}
+                </div>
+
+                {# Right Column: Recent Transactions #}
+                <div class="card section-card">
+                    <div class="section-header">
+                        <h2>Recent Transactions</h2>
+                        <a href="{{ url_for('transactions.list_transactions') }}" class="btn btn--link">View All &rarr;</a>
+                    </div>
+
+                    {% if recent_transactions %}
+                        <div class="table-responsive">
+                            <table class="data-table" aria-label="Recent Transactions">
+                                <thead>
+                                    <tr>
+                                        <th scope="col">Date</th>
+                                        <th scope="col">Category</th>
+                                        <th scope="col">Description</th>
+                                        <th scope="col" class="text-right">Amount</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for tx in recent_transactions %}
+                                        <tr>
+                                            <td class="whitespace-nowrap text-muted">{{ tx.transaction_date.strftime('%Y-%m-%d') }}</td>
+                                            <td>
+                                                <span class="badge badge--{{ tx.type|lower }}">{{ tx.category.name if tx.category else '—' }}</span>
+                                            </td>
+                                            <td class="tx-description">{{ tx.description or '—' }}</td>
+                                            <td class="text-right whitespace-nowrap">
+                                                {% if tx.type == 'INCOME' %}
+                                                    <span class="amount amount--income">+${{ "%.2f"|format(tx.amount) }}</span>
+                                                {% else %}
+                                                    <span class="amount amount--expense">-${{ "%.2f"|format(tx.amount) }}</span>
+                                                {% endif %}
+                                            </td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="section-footer">
+                            <a href="{{ url_for('transactions.list_transactions') }}" class="btn btn--link">View Complete Transaction History &rarr;</a>
+                        </div>
+                    {% else %}
+                        <div class="section-empty-notice text-muted">
+                            <p>No transactions found on this account.</p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            {# Embedded Chart JSON Payload #}
+            {% if chart_payload %}
+                <script id="dashboard-chart-data" type="application/json">
+                    {{ chart_payload | tojson }}
+                </script>
+            {% endif %}
+        {% endif %}
+    </div>
+{% else %}
+    {# Public Marketing Landing Page for Unauthenticated Visitors #}
+    <div class="dashboard-container">
         <h1>Welcome to SpendWise</h1>
         <p>Personal finance management made simple, secure, and intuitive.</p>
         <div class="hero-actions">
             <a href="{{ url_for('auth.login') }}" class="btn btn--primary">Log In</a>
             <a href="{{ url_for('auth.register') }}" class="btn btn--secondary">Get Started</a>
         </div>
-    {% endif %}
-</div>
+    </div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/chart.umd.min.js') }}"></script>
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
 {% endblock %}

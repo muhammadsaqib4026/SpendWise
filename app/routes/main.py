@@ -1,16 +1,24 @@
-from flask import Blueprint, jsonify, render_template
+from flask import Blueprint, jsonify, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
 from sqlalchemy import text
 from sqlalchemy.exc import OperationalError, SQLAlchemyError
 
 from app.extensions import db
+from app.services.dashboard_service import get_dashboard_data
 
 main_bp = Blueprint("main", __name__)
 
 
 @main_bp.route("/")
 def index():
-    """Application home page."""
+    """
+    Application home page.
+
+    Authenticated users are redirected directly to their dashboard.
+    Unauthenticated visitors are presented with the public landing page.
+    """
+    if current_user.is_authenticated:
+        return redirect(url_for("main.dashboard"))
     return render_template("dashboard/index.html")
 
 
@@ -18,12 +26,40 @@ def index():
 @login_required
 def dashboard():
     """
-    Minimal protected route for authenticated users.
+    Personal financial dashboard for authenticated users.
 
-    Demonstrates and verifies route protection via Flask-Login's @login_required.
-    Unauthenticated users are redirected to /auth/login?next=/dashboard.
+    Displays all-time net balance, selected-period metrics (income, expenses,
+    net savings, savings rate), monthly navigation, expense breakdown by
+    category, and recent transaction history.
     """
-    return render_template("dashboard/index.html")
+    selected_month = request.args.get("month", "").strip() or None
+    data = get_dashboard_data(user_id=current_user.id, selected_month=selected_month)
+
+    # Prepare chart payload for Chart.js client-side rendering.
+    # Note: Backend financial calculations remain strictly in Python Decimal.
+    # Conversion to float is performed only here in the payload dictionary
+    # for JSON serialization consumed by Chart.js.
+    chart_payload = {
+        "trend": {
+            "labels": [b["short_label"] for b in data["monthly_trend"]],
+            "full_labels": [b["label"] for b in data["monthly_trend"]],
+            "income": [float(b["income"]) for b in data["monthly_trend"]],
+            "expense": [float(b["expense"]) for b in data["monthly_trend"]],
+        },
+        "categories": {
+            "labels": [c["category_name"] for c in data["category_breakdown"]],
+            "amounts": [float(c["total_amount"]) for c in data["category_breakdown"]],
+            "percentages": [float(c["percentage"]) for c in data["category_breakdown"]],
+        },
+        "has_expenses": len(data["category_breakdown"]) > 0,
+        "has_any_transactions": data["has_any_transactions"],
+    }
+
+    return render_template(
+        "dashboard/index.html",
+        chart_payload=chart_payload,
+        **data,
+    )
 
 
 @main_bp.route("/health")
@@ -51,23 +87,17 @@ def health_db():
         503 {"status": "error", "database": "unreachable", "detail": "..."}
             — connection failed; detail contains the error message to aid
               diagnosis without exposing internal stack traces.
-
-    HTTP 503 (Service Unavailable) is the semantically correct status when
-    a downstream dependency (the database) cannot be reached.
     """
     try:
         db.session.execute(text("SELECT 1"))
         return jsonify({"status": "ok", "database": "reachable"}), 200
     except OperationalError as exc:
-        # OperationalError covers connection refused, wrong credentials,
-        # host unreachable, and similar infrastructure-level failures.
         return jsonify({
             "status": "error",
             "database": "unreachable",
             "detail": str(exc.orig),
         }), 503
     except SQLAlchemyError as exc:
-        # Catch-all for any other SQLAlchemy-level failure.
         return jsonify({
             "status": "error",
             "database": "unreachable",
