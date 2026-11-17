@@ -1,0 +1,208 @@
+{% extends "base.html" %}
+
+{% block title %}Budgets — SpendWise{% endblock %}
+
+{% block content %}
+<div class="budgets-container">
+    {# Page Header #}
+    <div class="page-header">
+        <div>
+            <h1>Budgets</h1>
+            <p class="text-muted">Set monthly spending targets by category and track your progress.</p>
+        </div>
+        <div class="page-header__actions">
+            <a href="{{ url_for('budgets.new_budget', month=period.month_str) }}" class="btn btn--primary">+ Create Budget</a>
+            <form method="POST" action="{{ url_for('budgets.copy_previous_month') }}" class="inline-form">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="month_str" value="{{ period.month_str }}">
+                <button type="submit" class="btn btn--secondary" title="Copy budget targets from previous month">Copy Previous Month</button>
+            </form>
+        </div>
+    </div>
+
+    {# Monthly Period Navigator #}
+    <div class="card period-nav-card">
+        <div class="period-navigator">
+            <a href="{{ url_for('budgets.list_budgets', month=period.prev_month_str) }}"
+               class="btn btn--sm btn--secondary period-nav-btn"
+               aria-label="Previous month: {{ period.prev_month_str }}">&laquo; Prev Month</a>
+
+            <div class="period-current">
+                <h2 class="period-title">{{ period.display_name }}</h2>
+                {% if period.is_current_month %}
+                    <span class="badge badge--current">Current Month</span>
+                {% else %}
+                    <a href="{{ url_for('budgets.list_budgets') }}" class="period-reset-link">Jump to Current Month</a>
+                {% endif %}
+            </div>
+
+            <a href="{{ url_for('budgets.list_budgets', month=period.next_month_str) }}"
+               class="btn btn--sm btn--secondary period-nav-btn"
+               aria-label="Next month: {{ period.next_month_str }}">Next Month &raquo;</a>
+        </div>
+    </div>
+
+    {# Summary KPI Metric Cards #}
+    <div class="metrics-grid">
+        {# Card 1: Total Allocated Budget #}
+        <div class="card metric-card">
+            <div class="metric-card__title">Total Budget</div>
+            <div class="metric-card__value">
+                <span>${{ "%.2f"|format(summary.total_allocated) }}</span>
+            </div>
+            <div class="metric-card__subtitle">Allocated for {{ period.display_name }}</div>
+        </div>
+
+        {# Card 2: Total Spent #}
+        <div class="card metric-card">
+            <div class="metric-card__title">Total Spent</div>
+            <div class="metric-card__value">
+                <span class="amount amount--expense">-${{ "%.2f"|format(summary.total_spent) }}</span>
+            </div>
+            <div class="metric-card__subtitle">Actual spending against budgets</div>
+        </div>
+
+        {# Card 3: Remaining Budget #}
+        <div class="card metric-card">
+            <div class="metric-card__title">Remaining Budget</div>
+            <div class="metric-card__value">
+                {% if summary.total_remaining >= 0 %}
+                    <span class="amount amount--income">+${{ "%.2f"|format(summary.total_remaining) }}</span>
+                {% else %}
+                    <span class="amount amount--expense">-${{ "%.2f"|format(summary.total_remaining|abs) }}</span>
+                {% endif %}
+            </div>
+            <div class="metric-card__subtitle">
+                {% if summary.total_remaining >= 0 %}
+                    Available to spend
+                {% else %}
+                    Total budget exceeded
+                {% endif %}
+            </div>
+        </div>
+
+        {# Card 4: Overall Utilization #}
+        <div class="card metric-card">
+            <div class="metric-card__title">Budget Utilization</div>
+            <div class="metric-card__value">
+                {% if summary.overall_utilization > 100 %}
+                    <span class="amount amount--expense">{{ "%.1f"|format(summary.overall_utilization) }}%</span>
+                {% elif summary.overall_utilization >= 80 %}
+                    <span class="amount amount--warning">{{ "%.1f"|format(summary.overall_utilization) }}%</span>
+                {% else %}
+                    <span class="amount amount--income">{{ "%.1f"|format(summary.overall_utilization) }}%</span>
+                {% endif %}
+            </div>
+            <div class="metric-card__subtitle">
+                {{ summary.budget_count }} active budget{% if summary.budget_count != 1 %}s{% endif %}
+            </div>
+        </div>
+    </div>
+
+    {# Budget Items or Empty State #}
+    {% if summary.has_budgets %}
+        <div class="budgets-section-header">
+            <h2>Category Spending Limits</h2>
+            <div class="budget-status-summary">
+                {% if summary.overspent_count > 0 %}
+                    <span class="badge badge--status-overspent">{{ summary.overspent_count }} Overspent</span>
+                {% endif %}
+                {% if summary.warning_count > 0 %}
+                    <span class="badge badge--status-warning">{{ summary.warning_count }} Approaching Limit</span>
+                {% endif %}
+                {% if summary.exhausted_count > 0 %}
+                    <span class="badge badge--status-exhausted">{{ summary.exhausted_count }} Exhausted</span>
+                {% endif %}
+                {% if summary.normal_count > 0 %}
+                    <span class="badge badge--status-normal">{{ summary.normal_count }} Normal</span>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="budgets-grid">
+            {% for item in summary['items'] %}
+                <div class="card budget-card">
+                    <div class="budget-card__header">
+                        <div>
+                            <h3 class="budget-card__title">{{ item.category.name }}</h3>
+                            <span class="budget-card__tx-count text-muted">
+                                {{ item.transaction_count }} transaction{% if item.transaction_count != 1 %}s{% endif %}
+                            </span>
+                        </div>
+                        <div>
+                            {% if item.status == 'NORMAL' %}
+                                <span class="badge badge--status-normal">Normal</span>
+                            {% elif item.status == 'WARNING' %}
+                                <span class="badge badge--status-warning">Approaching Limit</span>
+                            {% elif item.status == 'EXHAUSTED' %}
+                                <span class="badge badge--status-exhausted">Exhausted</span>
+                            {% elif item.status == 'OVERSPENT' %}
+                                <span class="badge badge--status-overspent">Overspent</span>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    {# Spending Figures #}
+                    <div class="budget-card__spending">
+                        <div>
+                            <span class="budget-card__spent font-medium">${{ "%.2f"|format(item.spent) }}</span>
+                            <span class="text-muted">spent of</span>
+                            <span class="budget-card__allocated font-medium">${{ "%.2f"|format(item.allocated) }}</span>
+                        </div>
+                        <div class="budget-card__utilization font-medium">
+                            {{ "%.1f"|format(item.utilization_rate) }}%
+                        </div>
+                    </div>
+
+                    {# Clamped Progress Bar #}
+                    {% set bar_width = [item.utilization_rate, 100.0]|min %}
+                    <div class="budget-progress-bar" role="progressbar" aria-valuenow="{{ item.utilization_rate }}" aria-valuemin="0" aria-valuemax="100">
+                        <div class="budget-progress-fill budget-progress-fill--{{ item.status|lower }}"
+                             style="width: {{ bar_width }}%;"></div>
+                    </div>
+
+                    {# Remaining Balance Info #}
+                    <div class="budget-card__remaining">
+                        {% if item.remaining > 0 %}
+                            <span class="text-muted">Remaining:</span>
+                            <span class="amount amount--income">+${{ "%.2f"|format(item.remaining) }}</span>
+                        {% elif item.remaining == 0 %}
+                            <span class="text-muted">Remaining:</span>
+                            <span class="font-medium">$0.00 (Exhausted)</span>
+                        {% else %}
+                            <span class="amount amount--expense font-medium">Over budget by:</span>
+                            <span class="amount amount--expense font-medium">-${{ "%.2f"|format(item.remaining|abs) }}</span>
+                        {% endif %}
+                    </div>
+
+                    {# Card Actions #}
+                    <div class="budget-card__actions">
+                        <a href="{{ url_for('budgets.edit_budget', budget_id=item.budget.id) }}" class="btn btn--sm btn--secondary">Edit</a>
+                        <form method="POST" action="{{ url_for('budgets.delete_budget_route', budget_id=item.budget.id) }}" class="inline-form" onsubmit="return confirm('Are you sure you want to delete the budget for {{ item.category.name }}? This will not delete your transactions.');">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="btn btn--sm btn--danger">Delete</button>
+                        </form>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        {# Empty State: No Budgets in Selected Month #}
+        <div class="card budget-empty-card">
+            <div class="budget-empty-state">
+                <div class="budget-empty-state__icon">&#128176;</div>
+                <h2>No Budgets Set for {{ period.display_name }}</h2>
+                <p class="text-muted">Setting category budgets gives you a clear target to guide your monthly spending and helps identify areas where you can save.</p>
+                <div class="budget-empty-state__actions">
+                    <a href="{{ url_for('budgets.new_budget', month=period.month_str) }}" class="btn btn--primary btn--lg">+ Create a Budget for {{ period.display_name }}</a>
+                    <form method="POST" action="{{ url_for('budgets.copy_previous_month') }}" class="inline-form">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <input type="hidden" name="month_str" value="{{ period.month_str }}">
+                        <button type="submit" class="btn btn--secondary btn--lg">Copy Previous Month's Budgets</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

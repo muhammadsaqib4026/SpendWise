@@ -12,8 +12,9 @@
             <a href="{{ url_for('main.index') }}" class="brand">SpendWise</a>
             <div class="nav-links">
                 {% if current_user.is_authenticated %}
-                    <a href="{{ url_for('main.dashboard') }}">Dashboard</a>
-                    <a href="{{ url_for('transactions.list_transactions') }}">Transactions</a>
+                    <a href="{{ url_for('main.dashboard') }}"{% if request.endpoint == 'main.dashboard' %} class="active"{% endif %}>Dashboard</a>
+                    <a href="{{ url_for('transactions.list_transactions') }}"{% if request.blueprint == 'transactions' %} class="active"{% endif %}>Transactions</a>
+                    <a href="{{ url_for('budgets.list_budgets') }}"{% if request.blueprint == 'budgets' %} class="active"{% endif %}>Budgets</a>
                     <span class="user-greeting">Hello, {{ current_user.username }}</span>
                     <form action="{{ url_for('auth.logout') }}" method="POST" style="display: inline;">
                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
