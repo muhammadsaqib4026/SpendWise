@@ -3,34 +3,127 @@
 {% block title %}Register — SpendWise{% endblock %}
 
 {% block content %}
-<div class="auth-container">
-    <h2>Create Your SpendWise Account</h2>
-
-    <form method="POST" action="{{ url_for('auth.register') }}" class="auth-form">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-
-        <div class="form-group">
-            <label for="username">Username</label>
-            <input type="text" id="username" name="username" value="{{ username or '' }}" minlength="3" maxlength="50" required autofocus>
-            <small>Must be between 3 and 50 characters.</small>
+<div class="auth-page">
+    <div class="auth-card">
+        {# Header & Branding #}
+        <div class="auth-card__header">
+            <div class="auth-card__logo-wrap">
+                <svg class="brand-logo-icon" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"></path>
+                    <path d="M12 6v2"></path>
+                    <path d="M12 16v2"></path>
+                </svg>
+            </div>
+            <h1 class="auth-card__title">Create Your SpendWise Account</h1>
+            <p class="auth-card__subtitle">Start managing income, tracking expenses, and planning monthly budgets</p>
         </div>
 
-        <div class="form-group">
-            <label for="email">Email Address</label>
-            <input type="email" id="email" name="email" value="{{ email or '' }}" maxlength="120" required>
+        {# Registration Form #}
+        <form method="POST" action="{{ url_for('auth.register') }}" class="auth-form" novalidate>
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+            {# Username #}
+            <div class="form-group">
+                <label for="username" class="form-label">Username</label>
+                <div class="form-input-icon-wrap">
+                    <span class="form-input-prefix-icon" aria-hidden="true">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                            <circle cx="12" cy="7" r="4"></circle>
+                        </svg>
+                    </span>
+                    <input type="text" id="username" name="username" value="{{ username or '' }}"
+                           class="form-control form-control--prefixed"
+                           placeholder="johndoe" minlength="3" maxlength="50" required autofocus autocomplete="username">
+                </div>
+                <p class="form-hint">Must be between 3 and 50 characters.</p>
+            </div>
+
+            {# Email Address #}
+            <div class="form-group">
+                <label for="email" class="form-label">Email Address</label>
+                <div class="form-input-icon-wrap">
+                    <span class="form-input-prefix-icon" aria-hidden="true">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
+                            <polyline points="22,6 12,13 2,6"></polyline>
+                        </svg>
+                    </span>
+                    <input type="email" id="email" name="email" value="{{ email or '' }}"
+                           class="form-control form-control--prefixed"
+                           placeholder="name@example.com" maxlength="120" required autocomplete="email">
+                </div>
+                <p class="form-hint">Used securely for account authentication.</p>
+            </div>
+
+            {# Password #}
+            <div class="form-group">
+                <label for="password" class="form-label">Password</label>
+                <div class="form-input-icon-wrap">
+                    <span class="form-input-prefix-icon" aria-hidden="true">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                            <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                        </svg>
+                    </span>
+                    <input type="password" id="password" name="password"
+                           class="form-control form-control--prefixed form-control--has-suffix"
+                           placeholder="••••••••" minlength="8" required autocomplete="new-password">
+                    <button type="button" class="password-toggle-btn" id="password-toggle-btn"
+                            aria-label="Show password" title="Toggle password visibility">
+                        <svg class="icon-eye" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                            <circle cx="12" cy="12" r="3"></circle>
+                        </svg>
+                        <svg class="icon-eye-off hidden" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
+                            <line x1="1" y1="1" x2="23" y2="23"></line>
+                        </svg>
+                    </button>
+                </div>
+                <p class="form-hint">Must be at least 8 characters long.</p>
+            </div>
+
+            {# Submit Button #}
+            <button type="submit" class="btn btn--primary btn--block btn--lg">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                    <circle cx="8.5" cy="7" r="4"></circle>
+                    <line x1="20" y1="8" x2="20" y2="14"></line>
+                    <line x1="23" y1="11" x2="17" y2="11"></line>
+                </svg>
+                Create Account
+            </button>
+        </form>
+
+        {# Switch to Login #}
+        <div class="auth-switch">
+            Already have an account?
+            <a href="{{ url_for('auth.login') }}" class="auth-switch__link">Log in here &rarr;</a>
         </div>
-
-        <div class="form-group">
-            <label for="password">Password</label>
-            <input type="password" id="password" name="password" minlength="8" required>
-            <small>Must be at least 8 characters long.</small>
-        </div>
-
-        <button type="submit" class="btn btn--primary">Register</button>
-    </form>
-
-    <p class="auth-switch">
-        Already have an account? <a href="{{ url_for('auth.login') }}">Log in here</a>
-    </p>
+    </div>
 </div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function() {
+    var toggleBtn = document.getElementById('password-toggle-btn');
+    var passwordInput = document.getElementById('password');
+    if (toggleBtn && passwordInput) {
+        toggleBtn.addEventListener('click', function() {
+            var isPassword = passwordInput.getAttribute('type') === 'password';
+            passwordInput.setAttribute('type', isPassword ? 'text' : 'password');
+            toggleBtn.setAttribute('aria-label', isPassword ? 'Hide password' : 'Show password');
+            var eyeIcon = toggleBtn.querySelector('.icon-eye');
+            var eyeOffIcon = toggleBtn.querySelector('.icon-eye-off');
+            if (eyeIcon && eyeOffIcon) {
+                eyeIcon.classList.toggle('hidden', isPassword);
+                eyeOffIcon.classList.toggle('hidden', !isPassword);
+            }
+        });
+    }
+})();
+</script>
 {% endblock %}

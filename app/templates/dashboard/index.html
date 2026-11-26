@@ -7,19 +7,30 @@
     <div class="dashboard-wrapper">
         {# Page Header #}
         <div class="dashboard-header">
-            <div>
+            <div class="dashboard-header__content">
                 <h1>Dashboard</h1>
                 <p class="text-muted">Welcome back, <strong>{{ current_user.username }}</strong>. Here is your financial overview.</p>
             </div>
             <div class="dashboard-header__actions">
-                <a href="{{ url_for('transactions.new_transaction') }}" class="btn btn--primary">+ Add Transaction</a>
+                <a href="{{ url_for('transactions.new_transaction') }}" class="btn btn--primary">
+                    <svg class="btn-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <line x1="12" y1="5" x2="12" y2="19"></line>
+                        <line x1="5" y1="12" x2="19" y2="12"></line>
+                    </svg>
+                    + Add Transaction
+                </a>
             </div>
         </div>
 
-        {# First-Time User Empty State (No transactions across all time) #}
-        {% if not has_any_transactions %}
+        {# First-Time User Empty State (No transactions across all time and no budgets) #}
+        {% if not has_any_transactions and not budget_summary.has_budgets %}
             <div class="card empty-state dashboard-empty-state">
-                <div class="empty-state__icon">&#128179;</div>
+                <div class="empty-state__icon-wrapper" aria-hidden="true">
+                    <svg class="empty-state__svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="1" y="4" width="22" height="16" rx="2" ry="2"></rect>
+                        <line x1="1" y1="10" x2="23" y2="10"></line>
+                    </svg>
+                </div>
                 <h2 class="empty-state__title">Welcome to SpendWise!</h2>
                 <p class="empty-state__text">
                     Your financial dashboard will automatically visualize your income, expenses,
@@ -37,10 +48,23 @@
                 <div class="period-navigator">
                     <a href="{{ url_for('main.dashboard', month=period.prev_month_str) }}"
                        class="btn btn--sm btn--secondary period-nav-btn"
-                       aria-label="Previous month: {{ period.prev_month_str }}">&laquo; Prev Month</a>
+                       aria-label="Previous month: {{ period.prev_month_str }}">
+                        <svg class="btn-icon-nav" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <polyline points="15 18 9 12 15 6"></polyline>
+                        </svg>
+                        &laquo; Prev Month
+                    </a>
 
                     <div class="period-current">
-                        <h2 class="period-title">{{ period.display_name }}</h2>
+                        <div class="period-title-wrapper">
+                            <svg class="calendar-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                                <line x1="16" y1="2" x2="16" y2="6"></line>
+                                <line x1="8" y1="2" x2="8" y2="6"></line>
+                                <line x1="3" y1="10" x2="21" y2="10"></line>
+                            </svg>
+                            <h2 class="period-title">{{ period.display_name }}</h2>
+                        </div>
                         {% if period.is_current_month %}
                             <span class="badge badge--current">Current Month</span>
                         {% else %}
@@ -51,20 +75,38 @@
                     {% if period.can_navigate_next %}
                         <a href="{{ url_for('main.dashboard', month=period.next_month_str) }}"
                            class="btn btn--sm btn--secondary period-nav-btn"
-                           aria-label="Next month: {{ period.next_month_str }}">Next Month &raquo;</a>
+                           aria-label="Next month: {{ period.next_month_str }}">
+                            Next Month &raquo;
+                            <svg class="btn-icon-nav" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <polyline points="9 18 15 12 9 6"></polyline>
+                            </svg>
+                        </a>
                     {% else %}
                         <span class="btn btn--sm btn--secondary btn--disabled period-nav-btn"
                               aria-disabled="true"
-                              title="Future months cannot be selected">Next Month &raquo;</span>
+                              title="Future months cannot be selected">
+                            Next Month &raquo;
+                            <svg class="btn-icon-nav" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <polyline points="9 18 15 12 9 6"></polyline>
+                            </svg>
+                        </span>
                     {% endif %}
                 </div>
             </div>
 
-            {# Summary Metric Cards #}
+            {# Summary Metric Cards (KPI Cards) #}
             <div class="metrics-grid">
                 {# Card 1: All-Time Net Balance #}
                 <div class="card metric-card">
-                    <div class="metric-card__title">All-Time Net Balance</div>
+                    <div class="metric-card__header">
+                        <span class="metric-card__title">All-Time Net Balance</span>
+                        <div class="metric-card__icon metric-card__icon--balance" aria-hidden="true">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <rect x="2" y="5" width="20" height="14" rx="2"></rect>
+                                <line x1="2" y1="10" x2="22" y2="10"></line>
+                            </svg>
+                        </div>
+                    </div>
                     <div class="metric-card__value">
                         {% if all_time.net_balance >= 0 %}
                             <span class="amount amount--income">${{ "%.2f"|format(all_time.net_balance) }}</span>
@@ -77,7 +119,15 @@
 
                 {# Card 2: Monthly Income #}
                 <div class="card metric-card">
-                    <div class="metric-card__title">Income ({{ period.display_name }})</div>
+                    <div class="metric-card__header">
+                        <span class="metric-card__title">Income ({{ period.display_name }})</span>
+                        <div class="metric-card__icon metric-card__icon--income" aria-hidden="true">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <line x1="12" y1="5" x2="12" y2="19"></line>
+                                <polyline points="19 12 12 19 5 12"></polyline>
+                            </svg>
+                        </div>
+                    </div>
                     <div class="metric-card__value">
                         <span class="amount amount--income">+${{ "%.2f"|format(period_summary.income) }}</span>
                     </div>
@@ -86,7 +136,15 @@
 
                 {# Card 3: Monthly Expenses #}
                 <div class="card metric-card">
-                    <div class="metric-card__title">Expenses ({{ period.display_name }})</div>
+                    <div class="metric-card__header">
+                        <span class="metric-card__title">Expenses ({{ period.display_name }})</span>
+                        <div class="metric-card__icon metric-card__icon--expense" aria-hidden="true">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <line x1="12" y1="19" x2="12" y2="5"></line>
+                                <polyline points="5 12 12 5 19 12"></polyline>
+                            </svg>
+                        </div>
+                    </div>
                     <div class="metric-card__value">
                         <span class="amount amount--expense">-${{ "%.2f"|format(period_summary.expense) }}</span>
                     </div>
@@ -95,7 +153,14 @@
 
                 {# Card 4: Monthly Net Savings #}
                 <div class="card metric-card">
-                    <div class="metric-card__title">Net Savings ({{ period.display_name }})</div>
+                    <div class="metric-card__header">
+                        <span class="metric-card__title">Net Savings ({{ period.display_name }})</span>
+                        <div class="metric-card__icon {% if period_summary.net_savings >= 0 %}metric-card__icon--income{% else %}metric-card__icon--expense{% endif %}" aria-hidden="true">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                            </svg>
+                        </div>
+                    </div>
                     <div class="metric-card__value">
                         {% if period_summary.net_savings >= 0 %}
                             <span class="amount amount--income">+${{ "%.2f"|format(period_summary.net_savings) }}</span>
@@ -108,7 +173,16 @@
 
                 {# Card 5: Savings Rate #}
                 <div class="card metric-card">
-                    <div class="metric-card__title">Savings Rate</div>
+                    <div class="metric-card__header">
+                        <span class="metric-card__title">Savings Rate</span>
+                        <div class="metric-card__icon metric-card__icon--rate" aria-hidden="true">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <line x1="19" y1="5" x2="5" y2="19"></line>
+                                <circle cx="6.5" cy="6.5" r="2.5"></circle>
+                                <circle cx="17.5" cy="17.5" r="2.5"></circle>
+                            </svg>
+                        </div>
+                    </div>
                     <div class="metric-card__value">
                         {% if period_summary.savings_rate >= 0 %}
                             <span class="amount amount--income">{{ "%.1f"|format(period_summary.savings_rate) }}%</span>
@@ -122,19 +196,197 @@
 
             {# Notice when the selected month has zero activity #}
             {% if not has_period_transactions %}
-                <div class="alert alert--info period-empty-alert">
-                    <span><strong>No transactions recorded in {{ period.display_name }}.</strong> Monthly metrics reflect zero activity, while your All-Time Net Balance reflects your full cumulative history.</span>
+                <div class="alert alert--info period-empty-alert" role="status">
+                    <div class="period-empty-alert__text">
+                        <svg class="alert-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <circle cx="12" cy="12" r="10"></circle>
+                            <line x1="12" y1="16" x2="12" y2="12"></line>
+                            <line x1="12" y1="8" x2="12.01" y2="8"></line>
+                        </svg>
+                        <span><strong>No transactions recorded in {{ period.display_name }}.</strong> Monthly metrics reflect zero activity, while your All-Time Net Balance reflects your full cumulative history.</span>
+                    </div>
                     <a href="{{ url_for('transactions.new_transaction') }}" class="btn btn--sm btn--primary">+ Add Transaction</a>
                 </div>
             {% endif %}
+
+            {# Dedicated Budget Overview Section #}
+            <section class="card budget-overview-section" aria-labelledby="budget-overview-title">
+                <div class="budget-overview__header">
+                    <div>
+                        <h2 id="budget-overview-title" class="budget-overview__title">Monthly Budget Overview</h2>
+                        <p class="text-muted budget-overview__subtitle">Spending limits and target tracking for {{ period.display_name }}</p>
+                    </div>
+                    <div class="budget-overview__actions">
+                        <a href="{{ url_for('budgets.list_budgets', month=period.month_str) }}" class="btn btn--secondary btn--sm">
+                            View All Budgets &rarr;
+                        </a>
+                    </div>
+                </div>
+
+                {% if not budget_summary.available %}
+                    {# Budget Data Unavailable State (Error / Fallback) #}
+                    <div class="budget-overview__empty budget-overview__empty--error">
+                        <div class="budget-overview__empty-icon" aria-hidden="true">
+                            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"></path>
+                                <line x1="12" y1="9" x2="12" y2="13"></line>
+                                <line x1="12" y1="17" x2="12.01" y2="17"></line>
+                            </svg>
+                        </div>
+                        <p class="budget-overview__empty-title"><strong>Budget information is temporarily unavailable.</strong></p>
+                        <p class="text-muted">Unable to load budget targets for {{ period.display_name }} at this time. Please try refreshing or manage your budgets directly.</p>
+                        <div class="budget-overview__empty-actions">
+                            <a href="{{ url_for('budgets.list_budgets', month=period.month_str) }}" class="btn btn--secondary btn--sm">
+                                Go to Budget Management
+                            </a>
+                        </div>
+                    </div>
+                {% elif budget_summary.has_budgets %}
+                    {# Budget Summary Metrics #}
+                    <div class="budget-metrics-grid">
+                        <div class="budget-metric-card">
+                            <div class="budget-metric-card__title">Total Budget</div>
+                            <div class="budget-metric-card__value">
+                                <span>${{ "%.2f"|format(budget_summary.total_allocated) }}</span>
+                            </div>
+                            <div class="budget-metric-card__subtitle">Allocated for {{ period.display_name }}</div>
+                        </div>
+
+                        <div class="budget-metric-card">
+                            <div class="budget-metric-card__title">Total Spent</div>
+                            <div class="budget-metric-card__value">
+                                <span class="amount amount--expense">${{ "%.2f"|format(budget_summary.total_spent) }}</span>
+                            </div>
+                            <div class="budget-metric-card__subtitle">Actual spending against targets</div>
+                        </div>
+
+                        <div class="budget-metric-card">
+                            <div class="budget-metric-card__title">Remaining Budget</div>
+                            <div class="budget-metric-card__value">
+                                {% if budget_summary.total_remaining >= 0 %}
+                                    <span class="amount amount--income">+${{ "%.2f"|format(budget_summary.total_remaining) }}</span>
+                                {% else %}
+                                    <span class="amount amount--expense">-${{ "%.2f"|format(budget_summary.total_remaining|abs) }}</span>
+                                {% endif %}
+                            </div>
+                            <div class="budget-metric-card__subtitle">
+                                {% if budget_summary.total_remaining >= 0 %}Surplus remaining to spend{% else %}Total budget exceeded{% endif %}
+                            </div>
+                        </div>
+
+                        <div class="budget-metric-card">
+                            <div class="budget-metric-card__title">Budget Utilization</div>
+                            <div class="budget-metric-card__value">
+                                {% if budget_summary.overall_utilization > 100 %}
+                                    <span class="amount amount--expense">{{ "%.1f"|format(budget_summary.overall_utilization) }}%</span>
+                                {% elif budget_summary.overall_utilization >= 80 %}
+                                    <span class="amount amount--warning">{{ "%.1f"|format(budget_summary.overall_utilization) }}%</span>
+                                {% else %}
+                                    <span class="amount amount--income">{{ "%.1f"|format(budget_summary.overall_utilization) }}%</span>
+                                {% endif %}
+                            </div>
+                            <div class="budget-metric-card__subtitle">
+                                {{ budget_summary.budget_count }} active budget{% if budget_summary.budget_count != 1 %}s{% endif %}
+                            </div>
+                        </div>
+                    </div>
+
+                    {# Overall Clamped Progress Bar #}
+                    {% set overall_bar_width = [budget_summary.overall_utilization, 100.0]|min %}
+                    <div class="budget-progress-bar" role="progressbar" aria-valuenow="{{ budget_summary.overall_utilization }}" aria-valuemin="0" aria-valuemax="100">
+                        <div class="budget-progress-fill budget-progress-fill--{% if budget_summary.overall_utilization > 100 %}overspent{% elif budget_summary.overall_utilization >= 80 %}warning{% else %}normal{% endif %}"
+                             style="width: {{ overall_bar_width }}%;"></div>
+                    </div>
+
+                    {# Category Budget Alerts #}
+                    <div class="budget-alerts-section">
+                        <h3 class="budget-alerts__heading">Category Status &amp; Alerts</h3>
+
+                        {% if budget_summary.attention_items %}
+                            <div class="budget-alerts-list">
+                                {% for item in budget_summary.attention_items %}
+                                    <div class="budget-alert-item budget-alert-item--{{ item.status|lower }}">
+                                        <div class="budget-alert-item__header">
+                                            <span class="budget-alert-item__name font-medium">{{ item.category.name }}</span>
+                                            <div class="budget-alert-item__status">
+                                                {% if item.status == 'WARNING' %}
+                                                    <span class="badge badge--status-warning">Approaching limit</span>
+                                                {% elif item.status == 'EXHAUSTED' %}
+                                                    <span class="badge badge--status-exhausted">Budget fully used</span>
+                                                {% elif item.status == 'OVERSPENT' %}
+                                                    <span class="badge badge--status-overspent">Budget exceeded</span>
+                                                {% else %}
+                                                    <span class="badge badge--status-normal">Within budget</span>
+                                                {% endif %}
+                                            </div>
+                                        </div>
+
+                                        <div class="budget-alert-item__details">
+                                            <span>
+                                                <span class="text-muted">Spent:</span>
+                                                <span class="font-medium">${{ "%.2f"|format(item.spent) }}</span>
+                                                <span class="text-muted">of</span>
+                                                <span class="font-medium">${{ "%.2f"|format(item.allocated) }}</span>
+                                            </span>
+                                            <span class="budget-alert-item__rate font-medium">{{ "%.1f"|format(item.utilization_rate) }}%</span>
+                                        </div>
+
+                                        {% set item_bar_width = [item.utilization_rate, 100.0]|min %}
+                                        <div class="budget-progress-bar" role="progressbar" aria-valuenow="{{ item.utilization_rate }}" aria-valuemin="0" aria-valuemax="100">
+                                            <div class="budget-progress-fill budget-progress-fill--{{ item.status|lower }}"
+                                                 style="width: {{ item_bar_width }}%;"></div>
+                                        </div>
+                                    </div>
+                                {% endfor %}
+                            </div>
+
+                            {% if budget_summary.total_attention_count > 3 %}
+                                <div class="budget-alerts-footer text-muted">
+                                    <span>Showing 3 of {{ budget_summary.total_attention_count }} categories requiring attention.</span>
+                                    <a href="{{ url_for('budgets.list_budgets', month=period.month_str) }}" class="btn btn--link">View All Budgets &rarr;</a>
+                                </div>
+                            {% endif %}
+                        {% else %}
+                            {# Positive status message when all budgets are within normal limits #}
+                            <div class="budget-alert-empty">
+                                <span class="badge badge--status-normal">Within budget</span>
+                                <span class="budget-alert-empty__msg">All categories are within their spending limits. Great job staying on track!</span>
+                            </div>
+                        {% endif %}
+                    </div>
+                {% else %}
+                    {# Empty State: No budgets configured for the selected month #}
+                    <div class="budget-overview__empty">
+                        <div class="budget-overview__empty-icon" aria-hidden="true">
+                            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"></path>
+                                <path d="M3 5v14a2 2 0 0 0 2 2h16v-5"></path>
+                                <path d="M18 12a2 2 0 0 0 0 4h4v-4Z"></path>
+                            </svg>
+                        </div>
+                        <p class="budget-overview__empty-title"><strong>No budgets set for {{ period.display_name }}.</strong></p>
+                        <p class="text-muted">Setting category budgets gives you a clear target to guide your monthly spending and helps identify areas where you can save.</p>
+                        <div class="budget-overview__empty-actions">
+                            <a href="{{ url_for('budgets.new_budget', month=period.month_str) }}" class="btn btn--primary btn--sm">
+                                + Create Budget
+                            </a>
+                            <a href="{{ url_for('budgets.list_budgets', month=period.month_str) }}" class="btn btn--secondary btn--sm">
+                                View All Budgets
+                            </a>
+                        </div>
+                    </div>
+                {% endif %}
+            </section>
 
             {# Interactive Charts Section #}
             <div class="dashboard-charts-grid">
                 {# Chart 1: Income vs Expense Trend (Last 6 Months) #}
                 <div class="card chart-card">
                     <div class="chart-header">
-                        <h2>Income vs Expense Trend</h2>
-                        <span class="text-muted chart-subtitle">6-Month Cash Flow</span>
+                        <div>
+                            <h2>Income vs Expense Trend</h2>
+                            <span class="text-muted chart-subtitle">6-Month Cash Flow</span>
+                        </div>
                     </div>
                     <div class="chart-wrapper">
                         <canvas id="trendChart" aria-label="Income versus Expense 6-Month Trend Chart" role="img"></canvas>
@@ -144,8 +396,10 @@
                 {# Chart 2: Category Expense Breakdown (Selected Month) #}
                 <div class="card chart-card">
                     <div class="chart-header">
-                        <h2>Expense by Category ({{ period.display_name }})</h2>
-                        <span class="text-muted chart-subtitle">Monthly Distribution</span>
+                        <div>
+                            <h2>Expense by Category ({{ period.display_name }})</h2>
+                            <span class="text-muted chart-subtitle">Monthly Distribution</span>
+                        </div>
                     </div>
                     {% if chart_payload and chart_payload.has_expenses %}
                         <div class="chart-wrapper">
@@ -153,7 +407,12 @@
                         </div>
                     {% else %}
                         <div class="chart-wrapper chart-empty-state">
-                            <div class="chart-empty-state__icon">&#128202;</div>
+                            <div class="chart-empty-state__icon" aria-hidden="true">
+                                <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M21.21 15.89A10 10 0 1 1 8 2.83"></path>
+                                    <path d="M22 12A10 10 0 0 0 12 2v10z"></path>
+                                </svg>
+                            </div>
                             <p class="chart-empty-state__title">No expenses recorded</p>
                             <p class="text-muted">No expense distribution available for {{ period.display_name }}.</p>
                         </div>
@@ -266,15 +525,314 @@
         {% endif %}
     </div>
 {% else %}
-    {# Public Marketing Landing Page for Unauthenticated Visitors #}
-    <div class="dashboard-container">
-        <h1>Welcome to SpendWise</h1>
-        <p>Personal finance management made simple, secure, and intuitive.</p>
-        <div class="hero-actions">
-            <a href="{{ url_for('auth.login') }}" class="btn btn--primary">Log In</a>
-            <a href="{{ url_for('auth.register') }}" class="btn btn--secondary">Get Started</a>
-        </div>
-    </div>
+    {# ── Public Marketing Landing Page for Unauthenticated Visitors ── #}
+    <div class="landing-page">
+
+        {# ── Hero Section ────────────────────────────────────────────── #}
+        <section class="landing-hero">
+            <div class="landing-hero__badge">
+                <span class="landing-hero__badge-dot"></span>
+                <span>Personal Finance Management</span>
+            </div>
+            <h1 class="landing-hero__title">
+                Master Your Money with <span class="landing-hero__title-accent">Total Clarity</span>
+            </h1>
+            <p class="landing-hero__subtitle">
+                SpendWise is a personal finance management application. Track income and expenses,
+                set monthly category budgets, and visualize your financial health with an intuitive dark-themed dashboard.
+            </p>
+            <div class="landing-hero__actions">
+                <a href="{{ url_for('auth.register') }}" class="btn btn--primary btn--lg btn--glow">
+                    Get Started Free
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <line x1="5" y1="12" x2="19" y2="12"></line>
+                        <polyline points="12 5 19 12 12 19"></polyline>
+                    </svg>
+                </a>
+                <a href="{{ url_for('auth.login') }}" class="btn btn--secondary btn--lg">
+                    Sign In to Dashboard
+                </a>
+            </div>
+
+            <div class="landing-trust-pills">
+                <div class="trust-pill">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                        <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                    </svg>
+                    <span>Bank-Grade Isolation</span>
+                </div>
+                <div class="trust-pill">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <polyline points="23 6 13.5 15.5 8.5 10.5 1 18"></polyline>
+                        <polyline points="17 6 23 6 23 12"></polyline>
+                    </svg>
+                    <span>Real-Time Analytics</span>
+                </div>
+                <div class="trust-pill">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"></path>
+                        <path d="M12 6v2"></path>
+                        <path d="M12 16v2"></path>
+                    </svg>
+                    <span>Decimal Precision</span>
+                </div>
+            </div>
+
+            {# ── Illustrative Dashboard Mockup Preview ────────────────── #}
+            <div class="landing-preview" aria-hidden="true">
+                <div class="landing-preview__window-bar">
+                    <div class="window-dots">
+                        <span class="window-dot window-dot--red"></span>
+                        <span class="window-dot window-dot--yellow"></span>
+                        <span class="window-dot window-dot--green"></span>
+                    </div>
+                    <span class="landing-preview__window-title">SpendWise Dashboard — Live Preview</span>
+                </div>
+
+                <div class="landing-preview__content">
+                    {# Mini Metrics Row #}
+                    <div class="preview-metrics">
+                        <div class="preview-metric">
+                            <span class="preview-metric__label">Net Balance</span>
+                            <span class="preview-metric__value preview-metric__value--income">+$8,450.00</span>
+                            <span class="preview-metric__sub">+14.2% this month</span>
+                        </div>
+                        <div class="preview-metric">
+                            <span class="preview-metric__label">Monthly Income</span>
+                            <span class="preview-metric__value preview-metric__value--income">+$6,500.00</span>
+                            <span class="preview-metric__sub">Salary & Dividends</span>
+                        </div>
+                        <div class="preview-metric">
+                            <span class="preview-metric__label">Monthly Expenses</span>
+                            <span class="preview-metric__value preview-metric__value--expense">-$2,450.00</span>
+                            <span class="preview-metric__sub">Within limits</span>
+                        </div>
+                        <div class="preview-metric">
+                            <span class="preview-metric__label">Savings Rate</span>
+                            <span class="preview-metric__value preview-metric__value--rate">62.3%</span>
+                            <span class="preview-metric__sub">Healthy surplus</span>
+                        </div>
+                    </div>
+
+                    {# Split Row: Mini Budgets + Mini Transactions #}
+                    <div class="preview-grid">
+                        {# Mini Budgets Widget #}
+                        <div class="preview-card">
+                            <div class="preview-card__header">
+                                <span class="preview-card__title">Monthly Budgets</span>
+                                <span class="badge badge--status-normal">3 Active</span>
+                            </div>
+                            <div class="preview-budget-list">
+                                <div class="preview-budget-item">
+                                    <div class="preview-budget-row">
+                                        <span class="preview-budget-name">Groceries</span>
+                                        <span class="preview-budget-amount">$420.00 / $500.00</span>
+                                    </div>
+                                    <div class="budget-progress-bar">
+                                        <div class="budget-progress-fill budget-progress-fill--warning" style="width: 84%;"></div>
+                                    </div>
+                                </div>
+                                <div class="preview-budget-item">
+                                    <div class="preview-budget-row">
+                                        <span class="preview-budget-name">Housing & Rent</span>
+                                        <span class="preview-budget-amount">$1,200.00 / $1,200.00</span>
+                                    </div>
+                                    <div class="budget-progress-bar">
+                                        <div class="budget-progress-fill budget-progress-fill--exhausted" style="width: 100%;"></div>
+                                    </div>
+                                </div>
+                                <div class="preview-budget-item">
+                                    <div class="preview-budget-row">
+                                        <span class="preview-budget-name">Utilities</span>
+                                        <span class="preview-budget-amount">$180.00 / $250.00</span>
+                                    </div>
+                                    <div class="budget-progress-bar">
+                                        <div class="budget-progress-fill budget-progress-fill--normal" style="width: 72%;"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        {# Mini Transactions Widget #}
+                        <div class="preview-card">
+                            <div class="preview-card__header">
+                                <span class="preview-card__title">Recent Activity</span>
+                                <span class="preview-card__link">View Ledger &rarr;</span>
+                            </div>
+                            <div class="preview-tx-list">
+                                <div class="preview-tx-item">
+                                    <div class="preview-tx-left">
+                                        <span class="preview-tx-icon preview-tx-icon--income">↓</span>
+                                        <div>
+                                            <div class="preview-tx-title">Monthly Payroll</div>
+                                            <div class="preview-tx-cat">Salary</div>
+                                        </div>
+                                    </div>
+                                    <span class="preview-tx-amount preview-tx-amount--income">+$6,500.00</span>
+                                </div>
+                                <div class="preview-tx-item">
+                                    <div class="preview-tx-left">
+                                        <span class="preview-tx-icon preview-tx-icon--expense">↑</span>
+                                        <div>
+                                            <div class="preview-tx-title">Organic Groceries</div>
+                                            <div class="preview-tx-cat">Groceries</div>
+                                        </div>
+                                    </div>
+                                    <span class="preview-tx-amount preview-tx-amount--expense">-$115.40</span>
+                                </div>
+                                <div class="preview-tx-item">
+                                    <div class="preview-tx-left">
+                                        <span class="preview-tx-icon preview-tx-icon--expense">↑</span>
+                                        <div>
+                                            <div class="preview-tx-title">Electric Utility</div>
+                                            <div class="preview-tx-cat">Utilities</div>
+                                        </div>
+                                    </div>
+                                    <span class="preview-tx-amount preview-tx-amount--expense">-$85.00</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>{# /preview-grid #}
+                </div>{# /landing-preview__content #}
+            </div>{# /landing-preview #}
+        </section>
+
+        {# ── Core Features Section ───────────────────────────────────── #}
+        <section class="landing-features">
+            <div class="landing-section-header">
+                <span class="landing-section-tag">Powerful Fintech Tools</span>
+                <h2 class="landing-section-title">Built for Smart Financial Decision-Making</h2>
+                <p class="landing-section-subtitle">
+                    SpendWise combines clean dark aesthetics with high-performance tracking tools so you can focus on building your savings.
+                </p>
+            </div>
+
+            <div class="features-grid">
+                {# Feature 1 #}
+                <div class="feature-card">
+                    <div class="feature-card__icon feature-card__icon--emerald">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <line x1="12" y1="1" x2="12" y2="23"></line>
+                            <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path>
+                        </svg>
+                    </div>
+                    <h3 class="feature-card__title">Income & Expense Tracking</h3>
+                    <p class="feature-card__text">
+                        Log transactions with custom categories, date selection, and notes. Financial calculations use Python Decimal precision to eliminate rounding errors.
+                    </p>
+                </div>
+
+                {# Feature 2 #}
+                <div class="feature-card">
+                    <div class="feature-card__icon feature-card__icon--cyan">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect>
+                            <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path>
+                        </svg>
+                    </div>
+                    <h3 class="feature-card__title">Monthly Budget Limits</h3>
+                    <p class="feature-card__text">
+                        Set category spending thresholds. Dynamic color-coded progress bars alert you when you reach 80% warning limits, exhaust allowances, or overspend.
+                    </p>
+                </div>
+
+                {# Feature 3 #}
+                <div class="feature-card">
+                    <div class="feature-card__icon feature-card__icon--violet">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <line x1="18" y1="20" x2="18" y2="10"></line>
+                            <line x1="12" y1="20" x2="12" y2="4"></line>
+                            <line x1="6" y1="20" x2="6" y2="14"></line>
+                        </svg>
+                    </div>
+                    <h3 class="feature-card__title">Trend & Breakdown Charts</h3>
+                    <p class="feature-card__text">
+                        Visualize cash inflows and outflows with 6-month historical trends and category donut distributions powered by modern Chart.js data visualizations.
+                    </p>
+                </div>
+
+                {# Feature 4 #}
+                <div class="feature-card">
+                    <div class="feature-card__icon feature-card__icon--amber">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                        </svg>
+                    </div>
+                    <h3 class="feature-card__title">Strict Security & Multi-Tenancy</h3>
+                    <p class="feature-card__text">
+                        Every financial record is strictly scoped to your authenticated account. Passwords are safe with PBKDF2 salt hashing, and every form is CSRF-protected.
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        {# ── How It Works Section ────────────────────────────────────── #}
+        <section class="landing-workflow">
+            <div class="landing-section-header">
+                <span class="landing-section-tag">Simple 3-Step Flow</span>
+                <h2 class="landing-section-title">How SpendWise Keeps You on Track</h2>
+            </div>
+            <div class="workflow-steps">
+                <div class="workflow-step">
+                    <div class="workflow-step__number">01</div>
+                    <h3 class="workflow-step__title">Create Account</h3>
+                    <p class="workflow-step__text">Register in seconds with your username, email, and password. No credit card required.</p>
+                </div>
+                <div class="workflow-step">
+                    <div class="workflow-step__number">02</div>
+                    <h3 class="workflow-step__title">Set Monthly Budgets</h3>
+                    <p class="workflow-step__text">Allocate limits for your key expense categories or copy allocations from the previous month with one click.</p>
+                </div>
+                <div class="workflow-step">
+                    <div class="workflow-step__number">03</div>
+                    <h3 class="workflow-step__title">Log & Analyze</h3>
+                    <p class="workflow-step__text">Record transactions and watch your net savings and savings rate update in real time on the dashboard.</p>
+                </div>
+            </div>
+        </section>
+
+        {# ── Final Call to Action Banner ─────────────────────────────── #}
+        <section class="landing-cta-banner">
+            <div class="landing-cta-banner__glow" aria-hidden="true"></div>
+            <div class="landing-cta-banner__content">
+                <h2 class="landing-cta-banner__title">Ready to Take Control of Your Finances?</h2>
+                <p class="landing-cta-banner__text">
+                    Join SpendWise today and experience effortless personal finance management.
+                </p>
+                <div class="landing-cta-banner__actions">
+                    <a href="{{ url_for('auth.register') }}" class="btn btn--primary btn--lg btn--glow">
+                        Create Your Free Account
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <line x1="5" y1="12" x2="19" y2="12"></line>
+                            <polyline points="12 5 19 12 12 19"></polyline>
+                        </svg>
+                    </a>
+                    <a href="{{ url_for('auth.login') }}" class="btn btn--secondary btn--lg">
+                        Already have an account? Sign In
+                    </a>
+                </div>
+            </div>
+        </section>
+
+        {# ── Simple Footer ───────────────────────────────────────────── #}
+        <footer class="landing-footer">
+            <div class="landing-footer__brand">
+                <svg class="brand-logo-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"></path>
+                    <path d="M12 6v2"></path>
+                    <path d="M12 16v2"></path>
+                </svg>
+                <span>SpendWise</span>
+            </div>
+            <p class="landing-footer__text">
+                Personal finance management web application. Simple, secure, and private.
+            </p>
+        </footer>
+
+    </div>{# /landing-page #}
 {% endif %}
 {% endblock %}
 

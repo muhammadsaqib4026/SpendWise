@@ -7,15 +7,25 @@
 {% block content %}
 <div class="transaction-form-container">
     <div class="card form-card">
+        {# Header #}
         <div class="form-header">
-            <h2>{% if transaction %}Edit Transaction{% else %}New Transaction{% endif %}</h2>
-            <p class="text-muted">
-                {% if transaction %}
-                    Update the details of this transaction.
-                {% else %}
-                    Enter the details below to record a new transaction.
-                {% endif %}
-            </p>
+            <div class="form-header__icon">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="2" y="4" width="20" height="16" rx="2"></rect>
+                    <line x1="12" y1="8" x2="12" y2="16"></line>
+                    <line x1="8" y1="12" x2="16" y2="12"></line>
+                </svg>
+            </div>
+            <div class="form-header__text">
+                <h2>{% if transaction %}Edit Transaction{% else %}New Transaction{% endif %}</h2>
+                <p class="text-muted">
+                    {% if transaction %}
+                        Update the details of this transaction.
+                    {% else %}
+                        Enter the details below to record a new transaction.
+                    {% endif %}
+                </p>
+            </div>
         </div>
 
         {% set current_val_type = form_data.get('type') if form_data else (transaction.type if transaction else 'EXPENSE') %}
@@ -27,58 +37,60 @@
         <form method="POST" action="{% if transaction %}{{ url_for('transactions.edit_transaction', id=transaction.id) }}{% else %}{{ url_for('transactions.new_transaction') }}{% endif %}" class="transaction-form" novalidate>
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
-            {# Transaction Type #}
-            <div class="form-group">
-                <label for="transaction-type">Transaction Type <span class="required">*</span></label>
-                <select name="type" id="transaction-type" required>
-                    <option value="EXPENSE" {% if current_val_type == 'EXPENSE' %}selected{% endif %}>Expense</option>
-                    <option value="INCOME" {% if current_val_type == 'INCOME' %}selected{% endif %}>Income</option>
-                </select>
-                <small>Choose whether this entry represents money received or spent.</small>
+            {# Row 1: Transaction Type & Amount #}
+            <div class="form-row">
+                <div class="form-group form-group--half">
+                    <label for="transaction-type">Transaction Type <span class="required">*</span></label>
+                    <select name="type" id="transaction-type" required>
+                        <option value="EXPENSE" {% if current_val_type == 'EXPENSE' %}selected{% endif %}>Expense</option>
+                        <option value="INCOME" {% if current_val_type == 'INCOME' %}selected{% endif %}>Income</option>
+                    </select>
+                    <small>Choose whether this entry represents money received or spent.</small>
+                </div>
+
+                <div class="form-group form-group--half">
+                    <label for="amount">Amount ($) <span class="required">*</span></label>
+                    <input type="number"
+                           id="amount"
+                           name="amount"
+                           step="0.01"
+                           min="0.01"
+                           value="{{ current_val_amount }}"
+                           placeholder="0.00"
+                           required>
+                    <small>Enter a positive amount with up to 2 decimal places (e.g. 45.50).</small>
+                </div>
             </div>
 
-            {# Amount #}
-            <div class="form-group">
-                <label for="amount">Amount ($) <span class="required">*</span></label>
-                <input type="number"
-                       id="amount"
-                       name="amount"
-                       step="0.01"
-                       min="0.01"
-                       value="{{ current_val_amount }}"
-                       placeholder="0.00"
-                       required>
-                <small>Enter a positive amount with up to 2 decimal places (e.g. 45.50).</small>
+            {# Row 2: Category & Date #}
+            <div class="form-row">
+                <div class="form-group form-group--half">
+                    <label for="category_id">Category <span class="required">*</span></label>
+                    <select name="category_id" id="category_id" required>
+                        <option value="">-- Select a Category --</option>
+                        {% for cat in categories %}
+                            <option value="{{ cat.id }}"
+                                    data-type="{{ cat.type }}"
+                                    {% if current_val_cat and current_val_cat|string == cat.id|string %}selected{% endif %}>
+                                {{ cat.name }} ({{ cat.type }})
+                            </option>
+                        {% endfor %}
+                    </select>
+                    <small id="category-help">Categories are dynamically filtered by transaction type.</small>
+                </div>
+
+                <div class="form-group form-group--half">
+                    <label for="transaction_date">Date <span class="required">*</span></label>
+                    <input type="date"
+                           id="transaction_date"
+                           name="transaction_date"
+                           value="{{ current_val_date }}"
+                           required>
+                    <small>The date the transaction took place (YYYY-MM-DD).</small>
+                </div>
             </div>
 
-            {# Category #}
-            <div class="form-group">
-                <label for="category_id">Category <span class="required">*</span></label>
-                <select name="category_id" id="category_id" required>
-                    <option value="">-- Select a Category --</option>
-                    {% for cat in categories %}
-                        <option value="{{ cat.id }}"
-                                data-type="{{ cat.type }}"
-                                {% if current_val_cat and current_val_cat|string == cat.id|string %}selected{% endif %}>
-                            {{ cat.name }} ({{ cat.type }})
-                        </option>
-                    {% endfor %}
-                </select>
-                <small id="category-help">Categories are dynamically filtered by transaction type.</small>
-            </div>
-
-            {# Date #}
-            <div class="form-group">
-                <label for="transaction_date">Date <span class="required">*</span></label>
-                <input type="date"
-                       id="transaction_date"
-                       name="transaction_date"
-                       value="{{ current_val_date }}"
-                       required>
-                <small>The date the transaction took place (YYYY-MM-DD).</small>
-            </div>
-
-            {# Description #}
+            {# Row 3: Description #}
             <div class="form-group">
                 <label for="description">Description</label>
                 <input type="text"
@@ -90,7 +102,7 @@
                 <small>Optional brief description (maximum 255 characters).</small>
             </div>
 
-            {# Submit & Cancel Buttons #}
+            {# Actions #}
             <div class="form-actions">
                 <button type="submit" class="btn btn--primary" id="btn-submit">
                     {% if transaction %}Update Transaction{% else %}Create Transaction{% endif %}

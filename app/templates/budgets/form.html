@@ -1,126 +1,179 @@
 {% extends "base.html" %}
 
-{% block title %}
-    {% if budget %}Edit Budget — SpendWise{% else %}New Budget — SpendWise{% endif %}
-{% endblock %}
+{% block title %}{% if budget %}Edit Budget{% else %}New Budget{% endif %} — {{ period.display_name }}{% endblock %}
 
 {% block content %}
 <div class="budget-form-container">
-    <div class="card form-card">
-        <div class="form-header">
-            <h2>{% if budget %}Edit Budget{% else %}New Budget{% endif %}</h2>
-            <p class="text-muted">
-                {% if budget %}
-                    Update your spending target for {{ budget.category.name }} in {{ period.display_name }}.
-                {% else %}
-                    Set a monthly spending limit for an expense category in {{ period.display_name }}.
-                {% endif %}
-            </p>
-        </div>
 
-        {% if not budget and not available_categories %}
-            {# Notice when all available categories already have budgets in this period #}
-            <div class="alert alert--info">
-                <strong>All expense categories have been budgeted for {{ period.display_name }}.</strong>
-                <p>Every available expense category already has a spending limit defined for this month. You can adjust limits by editing existing budgets.</p>
-            </div>
-            <div class="form-actions form-actions--single">
-                <a href="{{ url_for('budgets.list_budgets', month=period.month_str) }}" class="btn btn--secondary">Back to Budgets</a>
-            </div>
-        {% else %}
-            {% set current_val_amount = form_data.get('amount') if form_data else (('%.2f'|format(budget.amount)) if budget else '') %}
-            {% set current_val_cat = form_data.get('category_id') if form_data else (budget.category_id|string if budget else '') %}
-            {% set current_val_month = form_data.get('month') if form_data else (budget.month if budget else period.month) %}
-            {% set current_val_year = form_data.get('year') if form_data else (budget.year if budget else period.year) %}
-
-            <form method="POST"
-                  action="{% if budget %}{{ url_for('budgets.edit_budget', budget_id=budget.id) }}{% else %}{{ url_for('budgets.new_budget') }}{% endif %}"
-                  class="budget-form"
-                  novalidate>
-                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-
-                {# Period Selection #}
-                {% if budget %}
-                    {# In edit mode, the period is fixed to prevent accidental historical corruption #}
-                    <input type="hidden" name="year" value="{{ budget.year }}">
-                    <input type="hidden" name="month" value="{{ budget.month }}">
-                    <div class="form-group">
-                        <label>Target Period</label>
-                        <div class="form-static-control">
-                            <strong>{{ period.display_name }}</strong>
-                            <small class="text-muted">(Budget period cannot be changed while editing)</small>
-                        </div>
-                    </div>
-                {% else %}
-                    {# In creation mode, Month & Year can be selected #}
-                    <div class="form-row">
-                        <div class="form-group form-group--half">
-                            <label for="month">Month <span class="required">*</span></label>
-                            <select name="month" id="month" required>
-                                {% for m_num, m_name in [
-                                    (1, 'January'), (2, 'February'), (3, 'March'), (4, 'April'),
-                                    (5, 'May'), (6, 'June'), (7, 'July'), (8, 'August'),
-                                    (9, 'September'), (10, 'October'), (11, 'November'), (12, 'December')
-                                ] %}
-                                    <option value="{{ m_num }}" {% if current_val_month|string == m_num|string %}selected{% endif %}>
-                                        {{ m_name }}
-                                    </option>
-                                {% endfor %}
-                            </select>
-                        </div>
-
-                        <div class="form-group form-group--half">
-                            <label for="year">Year <span class="required">*</span></label>
-                            <input type="number"
-                                   name="year"
-                                   id="year"
-                                   min="2000"
-                                   max="2100"
-                                   value="{{ current_val_year }}"
-                                   required>
-                        </div>
-                    </div>
-                {% endif %}
-
-                {# Expense Category #}
-                <div class="form-group">
-                    <label for="category_id">Expense Category <span class="required">*</span></label>
-                    <select name="category_id" id="category_id" required>
-                        <option value="">-- Select an Expense Category --</option>
-                        {% for cat in available_categories %}
-                            <option value="{{ cat.id }}" {% if current_val_cat and current_val_cat|string == cat.id|string %}selected{% endif %}>
-                                {{ cat.name }}
-                            </option>
-                        {% endfor %}
-                    </select>
-                    <small>Only unbudgeted EXPENSE categories for this period are listed.</small>
-                </div>
-
-                {# Budget Amount #}
-                <div class="form-group">
-                    <label for="amount">Budget Amount ($) <span class="required">*</span></label>
-                    <input type="number"
-                           id="amount"
-                           name="amount"
-                           step="0.01"
-                           min="0.01"
-                           value="{{ current_val_amount }}"
-                           placeholder="0.00"
-                           required>
-                    <small>Enter a positive spending limit with up to 2 decimal places (e.g. 450.00).</small>
-                </div>
-
-                {# Form Actions #}
-                <div class="form-actions">
-                    <button type="submit" class="btn btn--primary">
-                        {% if budget %}Save Changes{% else %}Create Budget{% endif %}
-                    </button>
-                    <a href="{{ url_for('budgets.list_budgets', month=period.month_str) }}" class="btn btn--secondary">
-                        Cancel
-                    </a>
-                </div>
-            </form>
-        {% endif %}
+  {# ── Form Header ─────────────────────────────────────────────────────── #}
+  <div class="form-header">
+    <div class="form-header__icon form-header__icon--budget">
+      <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24"
+           fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="10"/>
+        <line x1="12" y1="8" x2="12" y2="16"/>
+        <line x1="8" y1="12" x2="16" y2="12"/>
+      </svg>
     </div>
-</div>
+    <div class="form-header__text">
+      <h1 class="form-header__title">{% if budget %}Edit Budget{% else %}New Budget{% endif %}</h1>
+      <p class="form-header__subtitle">
+        {% if budget %}Update spending limit for {{ period.display_name }}
+        {% else %}Set a spending limit for {{ period.display_name }}{% endif %}
+      </p>
+    </div>
+  </div>
+
+  {# ── Form Card ───────────────────────────────────────────────────────── #}
+  <div class="form-card">
+    <form method="POST" novalidate>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+      {# ── Resolve current form values ─────────────────────────────────── #}
+      {% set current_category_id = form_data.get('category_id') if form_data else (budget.category_id|string if budget else '') %}
+      {% set current_amount       = form_data.get('amount')      if form_data else (budget.amount|string if budget else '') %}
+      {% set current_year         = form_data.get('year')        if form_data else (budget.year|string  if budget else period.year|string) %}
+      {% set current_month        = form_data.get('month')       if form_data else (budget.month|string if budget else period.month|string) %}
+
+      {# ── Period (edit: locked; new: selectable) ──────────────────────── #}
+      {% if budget %}
+        {# Locked period notice #}
+        <div class="form-group">
+          <label class="form-label">Budget Period</label>
+          <div class="form-static-value">
+            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24"
+                 fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
+              <line x1="16" y1="2" x2="16" y2="6"/>
+              <line x1="8"  y1="2" x2="8"  y2="6"/>
+              <line x1="3"  y1="10" x2="21" y2="10"/>
+            </svg>
+            {{ period.display_name }}
+          </div>
+          <p class="form-hint form-hint--lock">
+            <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24"
+                 fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+              <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+            </svg>
+            Budget period cannot be changed while editing
+          </p>
+          <input type="hidden" name="year"  value="{{ budget.year }}">
+          <input type="hidden" name="month" value="{{ budget.month }}">
+        </div>
+      {% else %}
+        {# Selectable period for new budgets #}
+        <div class="form-row">
+          <div class="form-group form-group--half">
+            <label class="form-label" for="month">Month</label>
+            <div class="form-select-wrap">
+              <select id="month" name="month" class="form-control form-select" required>
+                {% for m_num, m_name in [
+                  (1,'January'),(2,'February'),(3,'March'),(4,'April'),
+                  (5,'May'),(6,'June'),(7,'July'),(8,'August'),
+                  (9,'September'),(10,'October'),(11,'November'),(12,'December')
+                ] %}
+                <option value="{{ m_num }}"
+                  {% if current_month|int == m_num %}selected{% endif %}>
+                  {{ m_name }}
+                </option>
+                {% endfor %}
+              </select>
+              <span class="form-select-arrow">
+                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24"
+                     fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="6 9 12 15 18 9"/>
+                </svg>
+              </span>
+            </div>
+          </div>
+          <div class="form-group form-group--half">
+            <label class="form-label" for="year">Year</label>
+            <input id="year" type="number" name="year" class="form-control"
+                   value="{{ current_year }}" min="2000" max="2100" required>
+          </div>
+        </div>
+      {% endif %}
+
+      {# ── Category ────────────────────────────────────────────────────── #}
+      <div class="form-group">
+        <label class="form-label" for="category_id">Category</label>
+        {% if budget %}
+          {# Edit: show locked category name #}
+          <div class="form-static-value">{{ budget.category.name }}</div>
+          <input type="hidden" name="category_id" value="{{ budget.category_id }}">
+        {% elif available_categories %}
+          <div class="form-select-wrap">
+            <select id="category_id" name="category_id" class="form-control form-select" required>
+              <option value="" disabled {% if not current_category_id %}selected{% endif %}>
+                — Select expense category —
+              </option>
+              {% for cat in available_categories %}
+              <option value="{{ cat.id }}"
+                {% if current_category_id|string == cat.id|string %}selected{% endif %}>
+                {{ cat.name }}
+              </option>
+              {% endfor %}
+            </select>
+            <span class="form-select-arrow">
+              <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24"
+                   fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="6 9 12 15 18 9"/>
+              </svg>
+            </span>
+          </div>
+          <p class="form-hint">Only unbudgeted EXPENSE categories for this period are listed.</p>
+        {% else %}
+          {# All categories budgeted #}
+          <div class="alert alert--info">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24"
+                 fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"/>
+              <line x1="12" y1="8" x2="12" y2="12"/>
+              <line x1="12" y1="16" x2="12.01" y2="16"/>
+            </svg>
+            All expense categories already have budgets set for {{ period.display_name }}.
+          </div>
+        {% endif %}
+      </div>
+
+      {# ── Amount ──────────────────────────────────────────────────────── #}
+      <div class="form-group">
+        <label class="form-label" for="amount">Monthly Limit</label>
+        <div class="form-input-prefix-wrap">
+          <span class="form-input-prefix">$</span>
+          <input id="amount" type="number" name="amount" class="form-control form-control--prefixed"
+                 value="{{ current_amount }}"
+                 step="0.01" min="0.01" placeholder="0.00" required>
+        </div>
+        <p class="form-hint">Maximum spending allowed in this category for the month.</p>
+      </div>
+
+      {# ── Actions ─────────────────────────────────────────────────────── #}
+      <div class="form-actions">
+        <button type="submit" class="btn btn--primary">
+          {% if budget %}
+          <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24"
+               fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/>
+            <polyline points="17 21 17 13 7 13 7 21"/>
+            <polyline points="7 3 7 8 15 8"/>
+          </svg>
+          Save Changes
+          {% else %}
+          <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24"
+               fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+          </svg>
+          Create Budget
+          {% endif %}
+        </button>
+        <a href="{{ url_for('budgets.list_budgets', month=period.month_str) }}"
+           class="btn btn--secondary">Cancel</a>
+      </div>
+
+    </form>
+  </div>{# /form-card #}
+
+</div>{# /budget-form-container #}
 {% endblock %}

@@ -119,7 +119,8 @@ def test_navbar_transactions_link_authenticated(client, user_a):
     response = client.get("/dashboard")
     assert response.status_code == 200
     html = response.get_data(as_text=True)
-    assert '<a href="/transactions">Transactions</a>' in html
+    assert 'href="/transactions"' in html
+    assert "Transactions</a>" in html
 
 
 def test_navbar_transactions_link_unauthenticated(client):
@@ -127,7 +128,7 @@ def test_navbar_transactions_link_unauthenticated(client):
     response = client.get("/")
     assert response.status_code == 200
     html = response.get_data(as_text=True)
-    assert '<a href="/transactions">Transactions</a>' not in html
+    assert 'href="/transactions"' not in html
 
 
 # ---------------------------------------------------------------------------

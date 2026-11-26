@@ -24,6 +24,7 @@ from sqlalchemy import func
 from app.extensions import db
 from app.models.category import Category
 from app.models.transaction import Transaction
+from app.services.budget_service import get_monthly_budget_summary
 
 logger = logging.getLogger(__name__)
 
@@ -68,11 +69,10 @@ def parse_selected_month(
         if match:
             candidate_year = int(match.group(1))
             candidate_month = int(match.group(2))
-            # Validate reasonable calendar bounds and disallow future months relative to reference
+            # Validate reasonable calendar bounds
             if 1900 <= candidate_year <= 2100:
-                if (candidate_year, candidate_month) <= (ref.year, ref.month):
-                    year = candidate_year
-                    month = candidate_month
+                year = candidate_year
+                month = candidate_month
 
     _, last_day = monthrange(year, month)
     start_date = date(year, month, 1)
@@ -403,6 +403,56 @@ def get_dashboard_data(
     )
     recent_transactions = get_recent_transactions(user_id, limit=5)
 
+    # 7. Monthly budget summary for the selected period
+    try:
+        budget_summary = get_monthly_budget_summary(
+            user_id=user_id,
+            year=period_info["year"],
+            month=period_info["month"],
+        )
+        budget_summary["available"] = True
+    except Exception as exc:
+        logger.error(
+            "Failed to retrieve budget summary for user_id=%s, period=%04d-%02d: %s",
+            user_id,
+            period_info["year"],
+            period_info["month"],
+            exc,
+            exc_info=True,
+        )
+        budget_summary = {
+            "available": False,
+            "year": period_info["year"],
+            "month": period_info["month"],
+            "items": [],
+            "total_allocated": None,
+            "total_spent": None,
+            "total_remaining": None,
+            "overall_utilization": None,
+            "budget_count": 0,
+            "normal_count": 0,
+            "warning_count": 0,
+            "exhausted_count": 0,
+            "overspent_count": 0,
+            "has_budgets": False,
+            "attention_items": [],
+            "total_attention_count": 0,
+        }
+
+    # Extract categories requiring attention (WARNING, EXHAUSTED, OVERSPENT)
+    if budget_summary["available"]:
+        attention_items = [
+            item for item in budget_summary.get("items", [])
+            if item.get("status") in ("WARNING", "EXHAUSTED", "OVERSPENT")
+        ]
+        # Sort attention categories: highest utilization rate first
+        attention_items.sort(
+            key=lambda x: x.get("utilization_rate", ZERO_PERCENT),
+            reverse=True,
+        )
+        budget_summary["attention_items"] = attention_items[:3]
+        budget_summary["total_attention_count"] = len(attention_items)
+
     has_any_transactions = all_time["transaction_count"] > 0
     has_period_transactions = period_summary["transaction_count"] > 0
 
@@ -413,6 +463,7 @@ def get_dashboard_data(
         "category_breakdown": category_breakdown,
         "monthly_trend": monthly_trend,
         "recent_transactions": recent_transactions,
+        "budget_summary": budget_summary,
         "has_any_transactions": has_any_transactions,
         "has_period_transactions": has_period_transactions,
     }

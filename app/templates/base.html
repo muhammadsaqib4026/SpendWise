@@ -6,39 +6,123 @@
     <title>{% block title %}SpendWise{% endblock %}</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
-<body>
-    <header>
-        <nav class="navbar">
-            <a href="{{ url_for('main.index') }}" class="brand">SpendWise</a>
+<body class="{% if current_user.is_authenticated %}app-authenticated{% else %}app-public{% endif %}">
+    <a href="#main-content" class="skip-link">Skip to main content</a>
+
+    {% if current_user.is_authenticated %}
+    <!-- Mobile Header (< 1024px) -->
+    <header class="mobile-header">
+        <button type="button" class="mobile-menu-btn" id="mobile-menu-btn" aria-label="Open navigation menu" aria-expanded="false" aria-controls="app-sidebar">
+            <svg class="icon-hamburger" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="3" y1="12" x2="21" y2="12"></line>
+                <line x1="3" y1="6" x2="21" y2="6"></line>
+                <line x1="3" y1="18" x2="21" y2="18"></line>
+            </svg>
+        </button>
+        <a href="{{ url_for('main.dashboard') }}" class="mobile-brand">
+            <svg class="brand-logo-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="10"></circle>
+                <path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"></path>
+                <path d="M12 6v2"></path>
+                <path d="M12 16v2"></path>
+            </svg>
+            <span class="mobile-brand-name">SpendWise</span>
+        </a>
+    </header>
+
+    <div class="app-shell" id="app-shell">
+        <!-- Sidebar Backdrop for Mobile -->
+        <div class="sidebar-backdrop" id="sidebar-backdrop" aria-hidden="true"></div>
+
+        <!-- Left Sidebar -->
+        <aside class="app-sidebar" id="app-sidebar" role="navigation" aria-label="Main Navigation">
+            <div class="sidebar-header">
+                <a href="{{ url_for('main.dashboard') }}" class="sidebar-brand">
+                    <div class="brand-icon-wrapper">
+                        <svg class="brand-logo-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <circle cx="12" cy="12" r="10"></circle>
+                            <path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"></path>
+                            <path d="M12 6v2"></path>
+                            <path d="M12 16v2"></path>
+                        </svg>
+                    </div>
+                    <span class="brand-text">SpendWise</span>
+                </a>
+                <button type="button" class="sidebar-toggle-btn" id="sidebar-toggle-btn" aria-label="Collapse sidebar" title="Collapse sidebar">
+                    <svg class="icon-toggle" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <polyline points="15 18 9 12 15 6"></polyline>
+                    </svg>
+                </button>
+            </div>
+
+            <nav class="sidebar-nav">
+                <a href="{{ url_for('main.dashboard') }}"{% if request.endpoint == 'main.dashboard' %} class="active" aria-current="page"{% endif %} data-tooltip="Dashboard"><svg class="nav-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9"></rect><rect x="14" y="3" width="7" height="5"></rect><rect x="14" y="12" width="7" height="9"></rect><rect x="3" y="16" width="7" height="5"></rect></svg>Dashboard</a>
+                <a href="{{ url_for('transactions.list_transactions') }}"{% if request.blueprint == 'transactions' %} class="active" aria-current="page"{% endif %} data-tooltip="Transactions"><svg class="nav-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>Transactions</a>
+                <a href="{{ url_for('budgets.list_budgets') }}"{% if request.blueprint == 'budgets' %} class="active" aria-current="page"{% endif %} data-tooltip="Budgets"><svg class="nav-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"></path><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"></path><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"></path></svg>Budgets</a>
+            </nav>
+
+            <div class="sidebar-footer">
+                <div class="user-profile">
+                    <div class="user-avatar" aria-hidden="true">
+                        {{ current_user.username[0]|upper }}
+                    </div>
+                    <div class="user-info">
+                        <span class="user-greeting">Hello, {{ current_user.username }}</span>
+                    </div>
+                </div>
+                <form action="{{ url_for('auth.logout') }}" method="POST" class="logout-form">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn--link btn--logout" title="Log out" data-tooltip="Logout">
+                        <svg class="logout-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                            <polyline points="16 17 21 12 16 7"></polyline>
+                            <line x1="21" y1="12" x2="9" y2="12"></line>
+                        </svg>
+                        <span class="logout-text">Logout</span>
+                    </button>
+                </form>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <div class="app-main">
+    {% else %}
+    <!-- Public Header (Unauthenticated) -->
+    <header class="public-header">
+        <nav class="navbar" role="navigation" aria-label="Public Navigation">
+            <a href="{{ url_for('main.index') }}" class="brand">
+                <svg class="brand-logo-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"></path>
+                    <path d="M12 6v2"></path>
+                    <path d="M12 16v2"></path>
+                </svg>
+                <span>SpendWise</span>
+            </a>
             <div class="nav-links">
-                {% if current_user.is_authenticated %}
-                    <a href="{{ url_for('main.dashboard') }}"{% if request.endpoint == 'main.dashboard' %} class="active"{% endif %}>Dashboard</a>
-                    <a href="{{ url_for('transactions.list_transactions') }}"{% if request.blueprint == 'transactions' %} class="active"{% endif %}>Transactions</a>
-                    <a href="{{ url_for('budgets.list_budgets') }}"{% if request.blueprint == 'budgets' %} class="active"{% endif %}>Budgets</a>
-                    <span class="user-greeting">Hello, {{ current_user.username }}</span>
-                    <form action="{{ url_for('auth.logout') }}" method="POST" style="display: inline;">
-                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                        <button type="submit" class="btn btn--link">Logout</button>
-                    </form>
-                {% else %}
-                    <a href="{{ url_for('auth.login') }}">Login</a>
-                    <a href="{{ url_for('auth.register') }}">Register</a>
-                {% endif %}
+                <a href="{{ url_for('auth.login') }}">Login</a>
+                <a href="{{ url_for('auth.register') }}">Register</a>
             </div>
         </nav>
     </header>
+    {% endif %}
 
-    <main>
-        {% with messages = get_flashed_messages(with_categories=true) %}
-            {% if messages %}
-                {% for category, message in messages %}
-                    <div class="alert alert--{{ category }}">{{ message }}</div>
-                {% endfor %}
-            {% endif %}
-        {% endwith %}
+        <main id="main-content" role="main" class="{% if current_user.is_authenticated %}main-content-container{% else %}public-main{% endif %}">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="alert alert--{{ category }}" role="alert">{{ message }}</div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
 
-        {% block content %}{% endblock %}
-    </main>
+            {% block content %}{% endblock %}
+        </main>
+
+    {% if current_user.is_authenticated %}
+        </div>
+    </div>
+    {% endif %}
 
     <script src="{{ url_for('static', filename='js/main.js') }}"></script>
     {% block scripts %}{% endblock %}
