@@ -1,6 +1,13 @@
 import os
 
 
+def _normalize_database_url(url: str) -> str:
+    """Ensure standard postgresql:// scheme for SQLAlchemy compatibility."""
+    if url.startswith("postgres://"):
+        return url.replace("postgres://", "postgresql://", 1)
+    return url
+
+
 class Config:
     """
     Base configuration shared by all environments.
@@ -14,7 +21,7 @@ class Config:
     It would emit a warning if left unset, so we explicitly set it False.
     """
     SECRET_KEY: str = os.environ.get("SECRET_KEY", "dev-secret-change-in-production")
-    SQLALCHEMY_DATABASE_URI: str = os.environ.get("DATABASE_URL", "")
+    SQLALCHEMY_DATABASE_URI: str = _normalize_database_url(os.environ.get("DATABASE_URL", ""))
     SQLALCHEMY_TRACK_MODIFICATIONS: bool = False
     TESTING: bool = False
 
@@ -33,11 +40,19 @@ class DevelopmentConfig(Config):
     """
     Development configuration.
 
-    DEBUG mode enables the interactive debugger and automatic reloader,
-    which are both useful during local development.
+    DEBUG mode enables the interactive debugger and automatic reloader.
     """
     DEBUG: bool = True
+    SQLALCHEMY_DATABASE_URI: str = _normalize_database_url(
+        os.environ.get("LOCAL_DATABASE_URL", "")
+    )
 
+class ProductionConfig(Config):
+    """
+    Production configuration for cloud deployments (e.g. Render, Neon).
+    """
+    DEBUG: bool = False
+    SECRET_KEY: str = os.environ.get("SECRET_KEY", "")
 
 class TestingConfig(Config):
     """
@@ -67,5 +82,6 @@ class TestingConfig(Config):
 
 config_by_name: dict[str, type[Config]] = {
     "development": DevelopmentConfig,
+    "production": ProductionConfig,
     "testing": TestingConfig,
 }

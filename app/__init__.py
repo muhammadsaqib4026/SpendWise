@@ -16,7 +16,8 @@ def create_app(config_name: str = "development") -> Flask:
     """
     flask_app = Flask(__name__)
     flask_app.config.from_object(config_by_name[config_name])
-
+    if config_name == "production" and not flask_app.config.get("SECRET_KEY"):
+        raise RuntimeError("SECRET_KEY must be set in production.")
     init_extensions(flask_app)
 
     # Register models so SQLAlchemy metadata is aware of all tables
